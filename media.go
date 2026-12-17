@@ -231,3 +231,6 @@ func (b *Backend) onCall(meta types.BasicCallMeta, media string) {
 		b.OnIncoming(c, m)
 	}
 }
+
+// MediaFile: il file dell'allegato sul disco (lo scarica se serve).
+func (b *Backend) MediaFile(chat, id string) (string, error) { return b.ensureMediaFile(chat, id) }

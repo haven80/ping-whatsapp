@@ -31,6 +31,7 @@ type MsgExtra struct {
 	Size      uint64   `json:"s,omitempty"`
 	Pages     uint32   `json:"p,omitempty"`
 	Seconds   uint32   `json:"sec,omitempty"`
+	Wave      []byte   `json:"wf,omitempty"` // vocali: forma d'onda (64 valori 0-100)
 	W         uint32   `json:"w,omitempty"`
 	H         uint32   `json:"h,omitempty"`
 	Animated  bool     `json:"a,omitempty"`
@@ -160,6 +161,7 @@ func parseContent(m *waE2E.Message) (p parsed) {
 		a := m.GetAudioMessage()
 		p.Kind, p.Media = KAudio, true
 		p.Extra.Seconds = a.GetSeconds()
+		p.Extra.Wave = a.GetWaveform()
 		if a.GetPTT() {
 			p.Text = "Messaggio vocale"
 		} else {

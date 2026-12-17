@@ -177,6 +177,8 @@ func fillDemo(b *Backend, u *UI) {
 	linkThumb := previewThumb(photoData) // anteprima link grande
 	sticker := demoSticker(b.dir)
 	gifP, animSticker, gifThumb := demoAnim(b.dir)
+	voice := filepath.Join(b.dir, "demo-vocale.ogg")
+	voiceWave, _ := writeDemoVoice(voice, 9)
 	data = append(data, dm{jid: "393409876543@s.whatsapp.net", name: "Chiara Neri", online: true, unread: 3, msgs: []Message{
 		{Text: "Guarda che tramonto stasera!", Time: ago(95 * time.Minute)},
 		{Kind: KImage, Text: "Sperlonga 🌅", Thumb: photoThumb, MediaPath: photo, Time: ago(94 * time.Minute)},
@@ -186,7 +188,7 @@ func fillDemo(b *Backend, u *UI) {
 		{Kind: KSticker, MediaPath: sticker, Time: ago(88 * time.Minute)},
 		{Text: "😂😂😂", FromMe: true, Time: ago(80 * time.Minute), Status: StRead},
 		{Kind: KVideo, Thumb: photoThumb, Time: ago(70 * time.Minute), Extra: MsgExtra{Seconds: 37, W: 1280, H: 720}},
-		{Kind: KAudio, Text: "Messaggio vocale", Time: ago(60 * time.Minute), Extra: MsgExtra{Seconds: 42}},
+		{Kind: KAudio, Text: "Messaggio vocale", MediaPath: voice, Time: ago(60 * time.Minute), Extra: MsgExtra{Seconds: 9, Wave: voiceWave}},
 		{Kind: KLocation, Time: ago(50 * time.Minute), Extra: MsgExtra{Title: "Ristorante La Risacca", Desc: "Via Fontana 12, Sperlonga", URL: "https://www.google.com/maps?q=41.26,13.43"}},
 		{Kind: KPoll, Time: ago(40 * time.Minute), Extra: MsgExtra{Title: "Domani dove andiamo?", Options: []string{"Mare", "Montagna", "Divano"}}},
 		{Kind: KContact, Time: ago(30 * time.Minute), Extra: MsgExtra{Title: "Luca Ferri", Options: []string{"+39 333 123 4567"}}},

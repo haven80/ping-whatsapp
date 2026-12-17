@@ -40,6 +40,7 @@ type Settings struct {
 	Single       bool     `json:"single_window"` // chat e lista nella stessa finestra
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
+	PlainChat    bool     `json:"plain_chat"`    // sfondo delle chat in tinta unita (senza disegnini)
 	Color        string   `json:"color"`         // tema di colore (vedi themes.go)
 	EmojiSet     string   `json:"emoji_set"`     // stile delle emoji (vedi emoji.go)
 	ShowDeleted  bool     `json:"show_deleted"`  // mostra i messaggi eliminati da chi li ha scritti
@@ -380,6 +381,7 @@ type mainWin struct {
 	updOpen     widget.Clickable // avviso di nuova versione
 	updClose    widget.Clickable
 	emojiVer    int
+	searchMenu  editMenu
 	tabChats    widget.Clickable
 	tabBook     widget.Clickable
 	tab         int
@@ -823,7 +825,7 @@ func (m *mainWin) header(gtx C) D {
 		)
 	})
 	call := m2.Stop()
-	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
+	bandTop(gtx, p, d.Size)
 	call.Add(gtx.Ops)
 	return d
 }
@@ -832,23 +834,25 @@ func (m *mainWin) searchBar(gtx C) D {
 	th, p := m.th, m.pal
 	m2 := op.Record(gtx.Ops)
 	d := layout.Inset{Left: 12, Right: 12, Bottom: 10}.Layout(gtx, func(gtx C) D {
-		return rounded(gtx, p.Field, 10, 10, 8, func(gtx C) D {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(icon(th, 12, p.Faint, icSearch).Layout),
-				layout.Rigid(layout.Spacer{Width: 8}.Layout),
-				layout.Flexed(1, func(gtx C) D {
-					e := material.Editor(th, &m.search, "Cerca")
-					e.TextSize = unit.Sp(13)
-					e.Color = p.Text
-					e.HintColor = p.Faint
-					e.SelectionColor = selColor(p)
-					return e.Layout(gtx)
-				}),
-			)
+		return layoutEditMenu(gtx, th, p, &m.searchMenu, &m.search, nil, func(gtx C) D {
+			return fieldBox(gtx, p, gtx.Focused(&m.search), 10, 10, 8, func(gtx C) D {
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(icon(th, 12, p.Faint, icSearch).Layout),
+					layout.Rigid(layout.Spacer{Width: 8}.Layout),
+					layout.Flexed(1, func(gtx C) D {
+						e := material.Editor(th, &m.search, "Cerca")
+						e.TextSize = unit.Sp(13)
+						e.Color = p.Text
+						e.HintColor = p.Faint
+						e.SelectionColor = selColor(p)
+						return e.Layout(gtx)
+					}),
+				)
+			})
 		})
 	})
 	call := m2.Stop()
-	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
+	bandBottom(gtx, p, d.Size)
 	call.Add(gtx.Ops)
 	return d
 }

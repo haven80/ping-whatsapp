@@ -134,7 +134,7 @@ func (cw *chatWin) emojiPanel(gtx C) D {
 	height := dp(gtx, 230)
 	gtx.Constraints = layout.Exact(image.Pt(gtx.Constraints.Max.X, height))
 	fillRect(gtx, p.Surface, image.Rectangle{Max: gtx.Constraints.Max})
-	fillRect(gtx, p.Divider, image.Rect(0, 0, gtx.Constraints.Max.X, 1))
+	shadowAbove(gtx, p, gtx.Constraints.Max)
 
 	tabBtn := func(cl *widget.Clickable, glyph string, active bool) layout.FlexChild {
 		return layout.Rigid(func(gtx C) D {

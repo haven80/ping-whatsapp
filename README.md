@@ -67,7 +67,8 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 ### 🖼️ Contenuti
 - Foto e **sticker** a piena qualità nella chat
 - **GIF animate** direttamente nella conversazione
-- Video, vocali, documenti (tipo, pagine, dimensione)
+- **Vocali e audio si ascoltano dentro Ping**, con forma d'onda, pausa e salto con un clic (niente lettore esterno)
+- Video e documenti (tipo, pagine, dimensione); **tasto destro › Salva con nome…** su foto, video, audio, documenti e sticker
 - Posizioni con mappa, contatti, sondaggi, eventi
 - **Link cliccabili** con anteprima (titolo, descrizione e immagine), anche quando li invii tu
 - Messaggi inoltrati e "visualizza una volta"
@@ -144,10 +145,12 @@ Facoltativi, di solito già presenti:
 |---|---|---|
 | Campo di testo | `Invio` / `Maiusc+Invio` | Invia / va a capo |
 | Campo di testo | `Ctrl+V` | Incolla testo, immagini o file copiati |
+| Campo di testo | Tasto destro | Taglia · Copia · Incolla · Seleziona tutto |
 | Campo di testo | `@` (nei gruppi) | Elenco dei partecipanti · `↑` `↓` per scegliere, `Invio` o `Tab` per inserire |
 | Campo di testo | `Esc` | Chiude pannelli e menu, annulla risposta o modifica |
 | Messaggio | Passaggio del mouse | Rispondi · Reagisci · Inoltra · Modifica · Elimina |
-| Messaggio | Tasto destro | Menu con tutte le azioni, più *Copia* |
+| Messaggio | Tasto destro | Menu con tutte le azioni, più *Copia* e *Salva con nome…* per gli allegati |
+| Vocale | Clic sulla forma d'onda | Salta a quel punto |
 | Citazione | Clic | Salta al messaggio originale |
 | Nome in un gruppo | Clic | Apre la chat privata con quella persona |
 | Finestra della chat | Trascina file | Li aggiunge come allegati |
@@ -159,6 +162,7 @@ Dall'ingranaggio in alto nella finestra principale:
 
 - **Tema:** Sistema, Chiaro o Scuro
 - **Emoji:** stile Google (incluso), Fluent 3D o piatte (Microsoft, come Windows 11) e Twemoji; quelli non inclusi si scaricano una volta, circa 10 MB
+- **Sfondo delle chat** decorato con disegnini tenui, oppure in tinta unita
 - **Colori:** 10 temi (Ping, Azzurro, Oceano, Viola, Arancio, Ciliegia, Grafite e i pastello Rosa, Cielo, Menta), ognuno in versione chiara e scura
 - **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
 - **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ
@@ -194,6 +198,7 @@ Cancellando la cartella si riparte da zero.
 - **Non ancora supportati:** registrazione di vocali, stati.
 - **Sondaggi arrivati prima di collegare Ping:** si vedono con i voti, ma per votare serve il telefono (la chiave per cifrare il voto ce l'ha solo lui).
 - **Video normali:** si aprono nel lettore del sistema. Le GIF invece si animano nella chat.
+- **Audio M4A/AAC:** su Windows li decodifica il sistema, su Linux serve ffmpeg (i vocali di WhatsApp, in Opus, funzionano sempre).
 - **Su Linux:** niente trascinamento di file nella chat (usa la graffetta o Ctrl+V) e le finestre non ricordano la posizione: su Wayland la decide il desktop.
 
 > [!WARNING]
@@ -262,6 +267,7 @@ Un tag `v*` (per esempio `git tag v1.0.0 && git push --tags`) pubblica una Relea
 | Interfaccia | [Gio](https://gioui.org), interfaccia nativa disegnata sulla GPU |
 | Archivio locale | SQLite in Go puro ([modernc.org/sqlite](https://gitlab.com/cznic/sqlite)) |
 | Video e GIF | Media Foundation su Windows (niente ffmpeg), ffmpeg su Linux |
+| Audio | [gopus](https://github.com/thesyncim/gopus) per i vocali Opus, [go-mp3](https://github.com/hajimehoshi/go-mp3), uscita con [oto](https://github.com/ebitengine/oto): tutto in Go |
 | Sticker WebP | [nativewebp](https://github.com/HugoSmits86/nativewebp) |
 | Integrazione con Windows | API Win32: area di notifica, appunti, trascinamento, notifiche |
 | Integrazione con Linux | D-Bus: notifiche, area di notifica ([systray](https://github.com/fyne-io/systray)), portale per scegliere i file, tema chiaro/scuro |
@@ -283,6 +289,7 @@ Ping è software libero, distribuito con licenza **GNU GPL v3** (vedi [LICENSE](
 | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (stile emoji facoltativo) | MIT |
 | [Twemoji](https://github.com/jdecked/twemoji) (stile emoji facoltativo), © Twitter e collaboratori | CC-BY 4.0 |
 | [systray](https://github.com/fyne-io/systray), [godbus](https://github.com/godbus/dbus) | Apache 2.0 / BSD |
+| [gopus](https://github.com/thesyncim/gopus), [go-mp3](https://github.com/hajimehoshi/go-mp3), [oto](https://github.com/ebitengine/oto) | BSD-3 / Apache 2.0 |
 
 WhatsApp è un marchio di WhatsApp LLC. Ping è un progetto indipendente e non è collegato, approvato o sponsorizzato da WhatsApp o Meta.
 

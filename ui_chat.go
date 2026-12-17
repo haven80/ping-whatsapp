@@ -62,6 +62,9 @@ type chatWin struct {
 	attPoll     widget.Clickable
 	pollNew     *pollDraft // sondaggio in preparazione
 	rxOpen      string     // messaggio con l'elenco delle reazioni aperto (clic)
+	editMenu    editMenu   // tasto destro sul campo di testo
+	audioTags   map[string]*rowTagT
+	audioW      map[string]int // larghezza della forma d'onda di ogni vocale (per i salti)
 
 	list      widget.List
 	editor    widget.Editor
@@ -129,6 +132,7 @@ func (cw *chatWin) run() {
 			if e.Err != nil {
 				logHandled("chiusura finestra chat", e.Err)
 			}
+			AudioStopIf(cw.audioTags) // se suonava un vocale di questa chat, si ferma
 			cw.u.mu.Lock()
 			delete(cw.u.chats, cw.jid)
 			cw.u.mu.Unlock()
@@ -211,6 +215,9 @@ func (cw *chatWin) layout(gtx C) D {
 	p := cw.pal
 	cw.reload()
 	fillRect(gtx, p.Bg, image.Rectangle{Max: gtx.Constraints.Max})
+	if !cw.set.PlainChat {
+		fillPattern(gtx, p, image.Rectangle{Max: gtx.Constraints.Max})
+	}
 
 	// Azioni dei pulsanti (messaggi, pannello sticker/GIF, menu): vanno lette PRIMA di disegnare
 	// qualunque cosa, perché un pulsante consuma i propri clic quando viene disegnato e il
@@ -311,6 +318,8 @@ func (cw *chatWin) layout(gtx C) D {
 		}
 		if ke, ok := ev.(key.Event); ok && ke.State == key.Press {
 			switch {
+			case cw.editMenu.shown:
+				cw.editMenu.shown = false
 			case cw.pollNew != nil:
 				cw.pollNew = nil
 			case cw.attachMenu:
@@ -613,9 +622,9 @@ func (cw *chatWin) header(gtx C) D {
 		return cw.headerContent(gtx, c, pres, sub, subCol)
 	})
 	call := m.Stop()
-	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
-	fillRect(gtx, p.Divider, image.Rect(0, d.Size.Y-1, d.Size.X, d.Size.Y))
+	headerBg(gtx, p, d.Size, 0.10)
 	call.Add(gtx.Ops)
+	shadowBelow(gtx, p, d.Size)
 	return d
 }
 
@@ -664,7 +673,7 @@ func (cw *chatWin) messages(gtx C) D {
 			return layout.Inset{Top: 12, Bottom: 6}.Layout(gtx, func(gtx C) D {
 				gtx.Constraints.Min.X = gtx.Constraints.Max.X
 				return layout.Center.Layout(gtx, func(gtx C) D {
-					return rounded(gtx, p.Field, 8, 10, 3, lbl(th, 11, p.Muted, r.day).Layout)
+					return pill(gtx, p, lbl(th, 11, p.Muted, r.day).Layout)
 				})
 			})
 		}
@@ -722,15 +731,18 @@ func (cw *chatWin) composer(gtx C) D {
 			}),
 			layout.Rigid(layout.Spacer{Width: 4}.Layout),
 			layout.Flexed(1, func(gtx C) D {
-				return rounded(gtx, p.Field, 12, 12, 9, func(gtx C) D {
-					gtx.Constraints.Max.Y = dp(gtx, 120)
-					gtx.Constraints.Min.X = gtx.Constraints.Max.X
-					e := material.Editor(th, &cw.editor, "Scrivi un messaggio")
-					e.TextSize = unit.Sp(13.5)
-					e.Color = p.Text
-					e.HintColor = p.Faint
-					e.SelectionColor = selColor(p)
-					return e.Layout(gtx)
+				paste := func(gtx C) { cw.paste() } // anche immagini e file, come Ctrl+V
+				return layoutEditMenu(gtx, th, p, &cw.editMenu, &cw.editor, paste, func(gtx C) D {
+					return fieldBox(gtx, p, gtx.Focused(&cw.editor), 12, 12, 9, func(gtx C) D {
+						gtx.Constraints.Max.Y = dp(gtx, 120)
+						gtx.Constraints.Min.X = gtx.Constraints.Max.X
+						e := material.Editor(th, &cw.editor, "Scrivi un messaggio")
+						e.TextSize = unit.Sp(13.5)
+						e.Color = p.Text
+						e.HintColor = p.Faint
+						e.SelectionColor = selColor(p)
+						return e.Layout(gtx)
+					})
 				})
 			}),
 			layout.Rigid(layout.Spacer{Width: 8}.Layout),
@@ -758,7 +770,7 @@ func (cw *chatWin) composer(gtx C) D {
 	})
 	call := m.Stop()
 	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
-	fillRect(gtx, p.Divider, image.Rect(0, 0, d.Size.X, 1))
+	shadowAbove(gtx, p, d.Size)
 	call.Add(gtx.Ops)
 	return d
 }
@@ -801,11 +813,26 @@ func (cw *chatWin) replyStrip(gtx C) D {
 	cw.noticeMu.Unlock()
 	if notice != "" && time.Now().Before(until) {
 		gtx.Execute(op.InvalidateCmd{At: until})
-		col := p.Danger
+		col, glyph := p.Danger, "\uE783"
 		if okNotice {
-			col = p.Accent
+			col, glyph = p.Accent, icCheck
 		}
-		return layout.Inset{Left: 14, Right: 14, Top: 6, Bottom: 6}.Layout(gtx, lbl(th, 12, col, notice).Layout)
+		// avviso a forma di pillola, centrato sopra il campo di scrittura
+		return layout.Inset{Top: 6, Bottom: 8}.Layout(gtx, func(gtx C) D {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			return layout.Center.Layout(gtx, func(gtx C) D {
+				gtx.Constraints.Max.X -= dp(gtx, 24)
+				return pill(gtx, p, func(gtx C) D {
+					return layout.Inset{Top: 3, Bottom: 3, Left: 2, Right: 2}.Layout(gtx, func(gtx C) D {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(icon(th, 11, col, glyph).Layout),
+							layout.Rigid(layout.Spacer{Width: 7}.Layout),
+							layout.Rigid(lbl(th, 12, p.Text, notice).Layout),
+						)
+					})
+				})
+			})
+		})
 	}
 	r := cw.reply
 	editing := cw.editing != nil

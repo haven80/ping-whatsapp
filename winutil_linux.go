@@ -353,6 +353,11 @@ type portalFilter struct {
 }
 
 func pickPortal(title, filter string) (string, bool) {
+	return portalFile("OpenFile", title, filter, nil)
+}
+
+// portalFile chiama il selettore di file del desktop (OpenFile o SaveFile) tramite il portale XDG.
+func portalFile(method, title, filter string, extra map[string]dbus.Variant) (string, bool) {
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
 		return "", false
@@ -385,10 +390,13 @@ func pickPortal(title, filter string) (string, bool) {
 	if len(filters) > 0 {
 		opts["filters"] = dbus.MakeVariant(filters)
 	}
+	for k, v := range extra {
+		opts[k] = v
+	}
 	ctx, cancel := withTimeout(3 * time.Second)
 	defer cancel()
 	var handle dbus.ObjectPath
-	if err := portalObj(conn).CallWithContext(ctx, "org.freedesktop.portal.FileChooser.OpenFile", 0, "", title, opts).Store(&handle); err != nil {
+	if err := portalObj(conn).CallWithContext(ctx, "org.freedesktop.portal.FileChooser."+method, 0, "", title, opts).Store(&handle); err != nil {
 		return "", false // nessun portale: si prova con kdialog/zenity
 	}
 	for s := range ch { // l'utente può metterci quanto vuole
@@ -410,4 +418,32 @@ func pickPortal(title, filter string) (string, bool) {
 		return "", true
 	}
 	return "", true
+}
+
+// SaveFile: finestra "Salva con nome" del desktop (portale XDG; in alternativa kdialog o zenity).
+func SaveFile(owner uintptr, title, name, filter string) string {
+	dir := downloadsDir()
+	folder := append([]byte(dir), 0) // il portale vuole un percorso terminato da zero
+	if p, ok := portalFile("SaveFile", title, filter, map[string]dbus.Variant{
+		"current_name":   dbus.MakeVariant(name),
+		"current_folder": dbus.MakeVariant(folder),
+	}); ok {
+		return p
+	}
+	full := filepath.Join(dir, name)
+	var cmd *exec.Cmd
+	kde := strings.Contains(strings.ToUpper(os.Getenv("XDG_CURRENT_DESKTOP")), "KDE")
+	switch {
+	case hasCmd("kdialog") && (kde || !hasCmd("zenity")):
+		cmd = exec.Command("kdialog", "--title", title, "--getsavefilename", full)
+	case hasCmd("zenity"):
+		cmd = exec.Command("zenity", "--file-selection", "--save", "--confirm-overwrite", "--title="+title, "--filename="+full)
+	default:
+		return full // nessuna finestra disponibile: si salva in Download
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"gioui.org/f32"
 	"gioui.org/x/richtext"
 	"image"
 	"image/color"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"gioui.org/font"
@@ -196,43 +198,73 @@ func (cw *chatWin) menuBar(gtx C, m *Message) D {
 	if cw.set.ChatPhotos {
 		side += 38
 	}
-	chip := func(key, label string, col color.NRGBA, action func()) layout.FlexChild {
+	chip := func(key, glyph, label string, col color.NRGBA, action func()) layout.Widget {
 		cl := cw.click(key+m.ID, func() {
 			cw.menuFor = ""
 			action()
 		})
-		return layout.Rigid(func(gtx C) D {
-			return layout.Inset{Right: 6, Bottom: 4}.Layout(gtx, func(gtx C) D {
+		return func(gtx C) D {
+			return layout.Inset{Right: 6, Bottom: 5}.Layout(gtx, func(gtx C) D {
 				return cl.Layout(gtx, func(gtx C) D {
 					pointer.CursorPointer.Add(gtx.Ops)
+					mc := op.Record(gtx.Ops)
+					d := layout.Inset{Left: 10, Right: 12, Top: 6, Bottom: 6}.Layout(gtx, func(gtx C) D {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(func(gtx C) D {
+								if glyph == "" {
+									return lbl(th, 12, col, "🙂").Layout(gtx)
+								}
+								ic := col
+								if col == p.Text {
+									ic = p.Accent
+								}
+								return icon(th, 11, ic, glyph).Layout(gtx)
+							}),
+							layout.Rigid(layout.Spacer{Width: 6}.Layout),
+							layout.Rigid(one(bold(lbl(th, 12, col, label))).Layout),
+						)
+					})
+					call := mc.Stop()
+					r := image.Rectangle{Max: d.Size}
+					rad := d.Size.Y / 2
+					a := uint8(0x18)
+					if p.Dark {
+						a = 0x50
+					}
+					fillRRect(gtx, argb(0x000000, a), r.Add(image.Pt(0, dp(gtx, 1))), rad)
 					bg := p.Surface
 					if cl.Hovered() {
-						bg = p.Hover
+						bg = mixColor(p.Surface, p.Accent, 0.12)
 					}
-					return rounded(gtx, bg, 14, 12, 6, bold(lbl(th, 12, col, label)).Layout)
+					fillRRect(gtx, bg, r, rad)
+					call.Add(gtx.Ops)
+					return d
 				})
 			})
-		})
+		}
 	}
-	items := []layout.FlexChild{
-		chip("m-reply:", "Rispondi", p.Text, func() { cw.startReply(msg) }),
-		chip("m-react:", "Reagisci", p.Text, func() { cw.reactFor = msg.ID }),
+	items := []layout.Widget{
+		chip("m-reply:", "\uE97A", "Rispondi", p.Text, func() { cw.startReply(msg) }),
+		chip("m-react:", "", "Reagisci", p.Text, func() { cw.reactFor = msg.ID }),
 	}
 	if cw.u.be.CanForward(m) {
-		items = append(items, chip("m-fwd:", "Inoltra", p.Text, func() { cw.startForward(msg) }))
+		items = append(items, chip("m-fwd:", icForward, "Inoltra", p.Text, func() { cw.startForward(msg) }))
 	}
-	if text := cleanEdited(msg.Text); strings.TrimSpace(text) != "" {
-		items = append(items, chip("m-copy:", "Copia", p.Text, func() { cw.copyText = text }))
+	if canSave(m) {
+		items = append(items, chip("m-save:", "\uE74E", "Salva con nome…", p.Text, func() { cw.saveAttachment(msg) }))
+	}
+	if text := cleanEdited(msg.Text); strings.TrimSpace(text) != "" && m.Kind != KAudio && m.Kind != KSticker {
+		items = append(items, chip("m-copy:", icCopy, "Copia", p.Text, func() { cw.copyText = text }))
 	}
 	if CanEdit(m) {
-		items = append(items, chip("m-edit:", "Modifica", p.Text, func() { cw.startEdit(msg) }))
+		items = append(items, chip("m-edit:", "\uE70F", "Modifica", p.Text, func() { cw.startEdit(msg) }))
 	}
-	items = append(items, chip("m-del:", "Elimina", p.Danger, func() { cw.deleteFor = msg.ID }))
+	items = append(items, chip("m-del:", "\uE74D", "Elimina", p.Danger, func() { cw.deleteFor = msg.ID }))
 	return layout.Inset{Left: side, Right: side, Top: 4, Bottom: 2}.Layout(gtx, func(gtx C) D {
 		mc := op.Record(gtx.Ops)
 		g := gtx
 		g.Constraints.Min = image.Point{}
-		d := layout.Flex{Alignment: layout.Middle}.Layout(g, items...)
+		d := flowLayout(g, items, m.FromMe)
 		call := mc.Stop()
 		x := 0
 		if m.FromMe {
@@ -638,9 +670,40 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 				rr.NW = small
 			}
 		}
+		// ombra morbida sotto la bolla
+		sh := rr
+		sh.Rect = sh.Rect.Add(image.Pt(0, dp(gtx, 1)))
+		shA := uint8(0x16)
+		if p.Dark {
+			shA = 0x50
+		}
+		paint.FillShape(gtx.Ops, argb(0x000000, shA), sh.Op(gtx.Ops))
+		if first {
+			// codina verso chi scrive, nell'angolo in alto
+			tw, th := float32(dp(gtx, 7)), float32(dp(gtx, 10))
+			var path clip.Path
+			path.Begin(gtx.Ops)
+			if m.FromMe {
+				x := float32(w)
+				path.MoveTo(f32.Pt(x-2, 0))
+				path.LineTo(f32.Pt(x+tw, 0))
+				path.QuadTo(f32.Pt(x+tw*0.15, th*0.35), f32.Pt(x-2, th))
+			} else {
+				path.MoveTo(f32.Pt(2, 0))
+				path.LineTo(f32.Pt(-tw, 0))
+				path.QuadTo(f32.Pt(-tw*0.15, th*0.35), f32.Pt(2, th))
+			}
+			path.Close()
+			paint.FillShape(gtx.Ops, bg, clip.Outline{Path: path.End()}.Op())
+			if m.FromMe {
+				rr.NE = 0
+			} else {
+				rr.NW = 0
+			}
+		}
 		paint.FillShape(gtx.Ops, bg, rr.Op(gtx.Ops))
 		if !m.FromMe && !p.Dark {
-			paint.FillShape(gtx.Ops, argb(0x000000, 0x0d), clip.Stroke{Path: rr.Path(gtx.Ops), Width: 1}.Op())
+			paint.FillShape(gtx.Ops, argb(0x000000, 0x0a), clip.Stroke{Path: rr.Path(gtx.Ops), Width: 1}.Op())
 		}
 		st := op.Offset(image.Pt(padX, padT)).Push(gtx.Ops)
 		contentCall.Add(gtx.Ops)
@@ -1082,8 +1145,177 @@ func (cw *chatWin) chip(gtx C, key string, action func(), glyph string, title, s
 }
 
 func (cw *chatWin) audio(gtx C, m *Message) D {
-	sub := dur(m.Extra.Seconds) + " · clic per ascoltare"
-	return cw.chip(gtx, "m:"+m.ID, cw.openMedia(m), icPlay, pick(m.Text, "Messaggio vocale"), sub)
+	th, p := cw.th, cw.pal
+	id, chat, be := m.ID, m.Chat, cw.u.be
+	st := AudioStateOf(id)
+	gtx.Constraints.Min.X = min(gtx.Constraints.Max.X, dp(gtx, 240))
+	toggle := func() {
+		AudioToggle(id, func() (string, error) { return be.MediaFile(chat, id) }, cw.u.invalidateAll)
+	}
+	btn := cw.click("au:"+id, toggle)
+	// barra della forma d'onda (o di avanzamento): clic o trascinamento per saltare
+	tag := cw.audioTag(id)
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: tag, Kinds: pointer.Press | pointer.Drag})
+		if !ok {
+			break
+		}
+		if pe, ok := ev.(pointer.Event); ok && cw.audioW[id] > 0 {
+			frac := float64(pe.Position.X) / float64(cw.audioW[id])
+			if st.Dur > 0 && (st.Playing || st.Pos > 0) {
+				AudioSeek(id, frac)
+			} else if pe.Kind == pointer.Press {
+				toggle()
+			}
+		}
+	}
+	dur := st.Dur
+	if dur == 0 {
+		dur = time.Duration(m.Extra.Seconds) * time.Second
+	}
+	frac := 0.0
+	if st.Dur > 0 {
+		frac = float64(st.Pos) / float64(st.Dur)
+	}
+	active := st.Playing || st.Pos > 0
+	timeText := dur.Round(time.Second)
+	if active {
+		timeText = st.Pos.Truncate(time.Second)
+	}
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx C) D {
+			return btn.Layout(gtx, func(gtx C) D {
+				pointer.CursorPointer.Add(gtx.Ops)
+				s := dp(gtx, 38)
+				r := image.Rectangle{Max: image.Pt(s, s)}
+				col := p.Accent
+				if btn.Hovered() {
+					col = mixColor(p.Accent, rgb(0x000000), 0.12)
+				}
+				fillCircle(gtx, col, r)
+				switch {
+				case st.Loading:
+					g := gtx
+					g.Constraints = layout.Exact(image.Pt(s/2, s/2))
+					defer op.Offset(image.Pt(s/4, s/4)).Push(gtx.Ops).Pop()
+					l := material.Loader(th)
+					l.Color = p.AccentTxt
+					l.Layout(g)
+				case st.Playing:
+					drawPause(gtx, p.AccentTxt, s)
+				default:
+					drawPlay(gtx, p.AccentTxt, s)
+				}
+				return D{Size: r.Max}
+			})
+		}),
+		layout.Rigid(layout.Spacer{Width: 10}.Layout),
+		layout.Flexed(1, func(gtx C) D {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx C) D {
+					w := gtx.Constraints.Max.X
+					h := dp(gtx, 26)
+					cw.audioW[id] = w
+					sz := image.Pt(w, h)
+					drawWave(gtx, p, m.Extra.Wave, sz, frac, active)
+					defer clip.Rect{Max: sz}.Push(gtx.Ops).Pop()
+					pointer.CursorPointer.Add(gtx.Ops)
+					event.Op(gtx.Ops, tag)
+					return D{Size: sz}
+				}),
+				layout.Rigid(layout.Spacer{Height: 2}.Layout),
+				layout.Rigid(func(gtx C) D {
+					if st.Err != "" {
+						return lbl(th, 11, p.Danger, "Audio "+st.Err).Layout(gtx)
+					}
+					col := p.Faint
+					if active {
+						col = p.Accent
+					}
+					return lbl(th, 11, col, clock(timeText)).Layout(gtx)
+				}),
+			)
+		}),
+	)
+}
+
+func (cw *chatWin) audioTag(id string) *rowTagT {
+	if cw.audioTags == nil {
+		cw.audioTags, cw.audioW = map[string]*rowTagT{}, map[string]int{}
+	}
+	t := cw.audioTags[id]
+	if t == nil {
+		t = &rowTagT{id}
+		cw.audioTags[id] = t
+	}
+	return t
+}
+
+// clock: durata come 0:42 o 1:02:03.
+func clock(d time.Duration) string {
+	s := int(d / time.Second)
+	if s >= 3600 {
+		return strconv.Itoa(s/3600) + ":" + pad2(s/60%60) + ":" + pad2(s%60)
+	}
+	return strconv.Itoa(s/60) + ":" + pad2(s%60)
+}
+
+func pad2(n int) string {
+	if n < 10 {
+		return "0" + strconv.Itoa(n)
+	}
+	return strconv.Itoa(n)
+}
+
+// drawWave: forma d'onda del vocale (barrette) o, se manca, una barra di avanzamento.
+func drawWave(gtx C, p Pal, wave []byte, sz image.Point, frac float64, active bool) {
+	played, rest := p.Accent, withAlpha(p.Muted, 0x70)
+	if len(wave) == 0 {
+		h := dp(gtx, 4)
+		y := (sz.Y - h) / 2
+		fillRRect(gtx, rest, image.Rect(0, y, sz.X, y+h), h/2)
+		px := int(float64(sz.X) * frac)
+		fillRRect(gtx, played, image.Rect(0, y, max(h, px), y+h), h/2)
+		k := dp(gtx, 12)
+		if active {
+			fillCircle(gtx, played, image.Rect(px-k/2, (sz.Y-k)/2, px+k/2, (sz.Y+k)/2))
+		}
+		return
+	}
+	bw, gap := dp(gtx, 3), dp(gtx, 2)
+	n := max(1, (sz.X+gap)/(bw+gap))
+	for i := 0; i < n; i++ {
+		v := float64(wave[i*len(wave)/n]) / 100
+		h := max(dp(gtx, 3), int(v*float64(sz.Y)))
+		x := i * (bw + gap)
+		y := (sz.Y - h) / 2
+		col := rest
+		if float64(i)/float64(n) < frac {
+			col = played
+		}
+		fillRRect(gtx, col, image.Rect(x, y, x+bw, y+h), bw/2)
+	}
+}
+
+// drawPlay / drawPause: i simboli del pulsante, disegnati (nitidi a ogni dimensione).
+func drawPlay(gtx C, col color.NRGBA, s int) {
+	c := float32(s) / 2
+	h := float32(s) * 0.36
+	var path clip.Path
+	path.Begin(gtx.Ops)
+	path.MoveTo(f32.Pt(c-h*0.38, c-h/2))
+	path.LineTo(f32.Pt(c+h*0.55, c))
+	path.LineTo(f32.Pt(c-h*0.38, c+h/2))
+	path.Close()
+	paint.FillShape(gtx.Ops, col, clip.Outline{Path: path.End()}.Op())
+}
+
+func drawPause(gtx C, col color.NRGBA, s int) {
+	bw, bh := s*11/100, s*36/100
+	x, y := s/2-bw-s*5/100, (s-bh)/2
+	fillRRect(gtx, col, image.Rect(x, y, x+bw, y+bh), bw/3)
+	x = s/2 + s*5/100
+	fillRRect(gtx, col, image.Rect(x, y, x+bw, y+bh), bw/3)
 }
 
 func (cw *chatWin) document(gtx C, m *Message) D {
@@ -1589,4 +1821,56 @@ func (cw *chatWin) richText(gtx C, id string, spans []textSpan, size float32) D 
 		styles = append(styles, ss)
 	}
 	return richtext.Text(st, cw.th.Shaper, styles...).Layout(gtx)
+}
+
+// flowLayout dispone i widget in fila e va a capo quando non c'è più spazio
+// (allineati a destra se right).
+func flowLayout(gtx C, items []layout.Widget, right bool) D {
+	maxW := gtx.Constraints.Max.X
+	type placed struct {
+		call op.CallOp
+		size image.Point
+	}
+	var rows [][]placed
+	var cur []placed
+	curW := 0
+	for _, w := range items {
+		mc := op.Record(gtx.Ops)
+		g := gtx
+		g.Constraints.Min = image.Point{}
+		d := w(g)
+		c := mc.Stop()
+		if curW+d.Size.X > maxW && len(cur) > 0 {
+			rows, cur, curW = append(rows, cur), nil, 0
+		}
+		cur = append(cur, placed{c, d.Size})
+		curW += d.Size.X
+	}
+	if len(cur) > 0 {
+		rows = append(rows, cur)
+	}
+	y, width := 0, 0
+	for _, r := range rows {
+		rw, rh := 0, 0
+		for _, it := range r {
+			rw += it.size.X
+			rh = max(rh, it.size.Y)
+		}
+		x := 0
+		if right {
+			x = max(0, maxW-rw)
+		}
+		for _, it := range r {
+			st := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
+			it.call.Add(gtx.Ops)
+			st.Pop()
+			x += it.size.X
+		}
+		width = max(width, rw)
+		y += rh
+	}
+	if right {
+		width = maxW
+	}
+	return D{Size: image.Pt(width, y)}
 }

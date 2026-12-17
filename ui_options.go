@@ -36,6 +36,7 @@ type optionsState struct {
 	winSep     widget.Clickable
 	winOne     widget.Clickable
 	unreadTop  widget.Clickable
+	plainChat  widget.Clickable
 	colorBtns  map[string]*widget.Clickable
 	emojiBtns  map[string]*widget.Clickable
 	emojiPrev  map[string]paint.ImageOp
@@ -186,6 +187,10 @@ func (m *mainWin) optionsView(gtx C) D {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
+	if o.plainChat.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.PlainChat = !s.PlainChat })
+		u.invalidateAll()
+	}
 	if o.showDel.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.ShowDeleted = !s.ShowDeleted })
 		u.invalidateAll() // le chat aperte si ricaricano
@@ -330,6 +335,8 @@ func (m *mainWin) optionsView(gtx C) D {
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D { return m.colorGrid(gtx) })
 		}),
+		layout.Rigid(layout.Spacer{Height: 6}.Layout),
+		toggleRow(&o.plainChat, "Sfondo delle chat decorato", "Disegnini tenui dietro ai messaggi", !u.Settings().PlainChat),
 		section("EMOJI"),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 12, Right: 12}.Layout(gtx, func(gtx C) D { return m.emojiChooser(gtx) })

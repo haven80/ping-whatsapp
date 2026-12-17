@@ -73,20 +73,24 @@ var darkPal = Pal{
 
 // Caratteri delle icone (Segoe Fluent Icons su Windows 11, Segoe MDL2 Assets su Windows 10).
 const (
-	icSearch  = ""
-	icAttach  = ""
-	icSend    = ""
-	icPhoto   = ""
-	icList    = ""
-	icVolume  = ""
-	icMute    = ""
-	icPower   = ""
-	icGroup   = ""
-	icDoc     = ""
-	icChevron = ""
-	icChevUp  = ""
-	icPin     = "\uE718"
-	emojiFace = font.Typeface("Ping Emoji")
+	icSearch    = ""
+	icAttach    = ""
+	icSend      = ""
+	icPhoto     = ""
+	icList      = ""
+	icVolume    = ""
+	icMute      = ""
+	icPower     = ""
+	icGroup     = ""
+	icDoc       = ""
+	icChevron   = ""
+	icChevUp    = ""
+	icPin       = "\uE718"
+	icCut       = "\uE8C6"
+	icCopy      = "\uE8C8"
+	icPaste     = "\uE77F"
+	icSelectAll = "\uE8B3"
+	emojiFace   = font.Typeface("Ping Emoji")
 )
 
 //go:embed fonts/PingEmoji.ttf
@@ -386,3 +390,99 @@ var appIcon = func() image.Image {
 	}
 	return img
 }()
+
+// fieldBox: sfondo di un campo di testo; quando è attivo ha un bordo del colore del tema.
+func fieldBox(gtx C, p Pal, focused bool, radius, padX, padY float32, w layout.Widget) D {
+	mc := op.Record(gtx.Ops)
+	d := layout.Inset{Left: unit.Dp(padX), Right: unit.Dp(padX), Top: unit.Dp(padY), Bottom: unit.Dp(padY)}.Layout(gtx, w)
+	call := mc.Stop()
+	r := image.Rectangle{Max: d.Size}
+	rad := dp(gtx, radius)
+	if focused {
+		fillRRect(gtx, withAlpha(p.Accent, 0xB0), r, rad)
+		fillRRect(gtx, p.Field, r.Inset(dp(gtx, 1.5)), rad-dp(gtx, 1))
+	} else {
+		fillRRect(gtx, p.Field, r, rad)
+	}
+	call.Add(gtx.Ops)
+	return d
+}
+
+// headerBg: sfondo di una testata, con una leggera sfumatura del colore del tema dall'alto.
+func headerBg(gtx C, p Pal, size image.Point, k float32) {
+	top := mixColor(p.Surface, p.Accent, k)
+	defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()
+	paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Color1: top, Stop2: f32.Pt(0, float32(size.Y)), Color2: p.Surface}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+// bandTop / bandBottom: la fascia colorata in cima alla finestra principale (testata + ricerca),
+// in stile MSN Messenger: dal colore del tema, sfumando, fino allo sfondo.
+func bandColors(p Pal) (top, mid color.NRGBA) {
+	k := float32(0.30)
+	if p.Dark {
+		k = 0.22
+	}
+	return mixColor(p.Surface, p.Accent, k), mixColor(p.Surface, p.Accent, k*0.45)
+}
+
+func bandTop(gtx C, p Pal, size image.Point) {
+	top, mid := bandColors(p)
+	defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()
+	paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Color1: top, Stop2: f32.Pt(0, float32(size.Y)), Color2: mid}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+func bandBottom(gtx C, p Pal, size image.Point) {
+	_, mid := bandColors(p)
+	defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()
+	paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Color1: mid, Stop2: f32.Pt(0, float32(size.Y)), Color2: p.Surface}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+// shadowBelow / shadowAbove: ombra sfumata sotto una testata o sopra il campo di scrittura,
+// al posto della riga di separazione. Quella sotto è disegnata sopra il contenuto che segue.
+func shadowBelow(gtx C, p Pal, size image.Point) {
+	h := dp(gtx, 6)
+	a := uint8(0x1C)
+	if p.Dark {
+		a = 0x55
+	}
+	mo := op.Record(gtx.Ops)
+	st := clip.Rect{Min: image.Pt(0, size.Y), Max: image.Pt(size.X, size.Y+h)}.Push(gtx.Ops)
+	paint.LinearGradientOp{Stop1: f32.Pt(0, float32(size.Y)), Color1: argb(0x000000, a),
+		Stop2: f32.Pt(0, float32(size.Y+h)), Color2: argb(0x000000, 0)}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+	st.Pop()
+	op.Defer(gtx.Ops, mo.Stop())
+}
+
+func shadowAbove(gtx C, p Pal, size image.Point) {
+	h := dp(gtx, 5)
+	a := uint8(0x14)
+	if p.Dark {
+		a = 0x45
+	}
+	st := clip.Rect{Min: image.Pt(0, -h), Max: image.Pt(size.X, 0)}.Push(gtx.Ops)
+	paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Color1: argb(0x000000, a),
+		Stop2: f32.Pt(0, float32(-h)), Color2: argb(0x000000, 0)}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+	st.Pop()
+}
+
+// pill: etichetta arrotondata con ombra leggera, leggibile sopra lo sfondo decorato.
+func pill(gtx C, p Pal, w layout.Widget) D {
+	mc := op.Record(gtx.Ops)
+	d := layout.Inset{Left: 10, Right: 10, Top: 3, Bottom: 3}.Layout(gtx, w)
+	call := mc.Stop()
+	r := image.Rectangle{Max: d.Size}
+	rad := d.Size.Y / 2
+	a := uint8(0x14)
+	if p.Dark {
+		a = 0x45
+	}
+	fillRRect(gtx, argb(0x000000, a), r.Add(image.Pt(0, dp(gtx, 1))), rad)
+	fillRRect(gtx, p.Surface, r, rad)
+	call.Add(gtx.Ops)
+	return d
+}

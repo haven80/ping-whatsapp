@@ -3,6 +3,7 @@
 package main
 
 import (
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -45,6 +46,7 @@ var (
 	pPlaySoundW          = winmm.NewProc("PlaySoundW")
 	pDwmSetWindowAttr    = dwmapi.NewProc("DwmSetWindowAttribute")
 	pGetOpenFileNameW    = comdlg32.NewProc("GetOpenFileNameW")
+	pGetSaveFileNameW    = comdlg32.NewProc("GetSaveFileNameW")
 	pCreateMutexW        = kernel32.NewProc("CreateMutexW")
 	pGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
 )
@@ -462,4 +464,69 @@ func SetPlace(hwnd uintptr, p WinPlace) {
 	}
 	wp.Length = uint32(unsafe.Sizeof(wp))
 	pSetWindowPlacement.Call(hwnd, uintptr(unsafe.Pointer(&wp)))
+}
+
+// SaveFile apre la finestra "Salva con nome" (nella cartella Download) e restituisce il percorso scelto.
+func SaveFile(owner uintptr, title, name, filter string) (path string) {
+	defer func() {
+		if r := recover(); r != nil {
+			path = ""
+		}
+	}()
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	hr, _, _ := pCoInitializeEx.Call(0, 0x2|0x4)
+	if int32(hr) >= 0 {
+		defer pCoUninitialize.Call()
+	}
+	buf := make([]uint16, 4096)
+	copy(buf, utf16.Encode([]rune(name)))
+	f := utf16.Encode([]rune(strings.ReplaceAll(filter, "|", "\x00") + "\x00\x00"))
+	t := windows.StringToUTF16(title)
+	dir := windows.StringToUTF16(downloadsDir())
+	ext := strings.TrimPrefix(filepath.Ext(name), ".")
+	de := windows.StringToUTF16(ext)
+	ofn := struct {
+		StructSize    uint32
+		Owner         uintptr
+		Instance      uintptr
+		Filter        *uint16
+		CustomFilter  *uint16
+		MaxCustFilter uint32
+		FilterIndex   uint32
+		File          *uint16
+		MaxFile       uint32
+		FileTitle     *uint16
+		MaxFileTitle  uint32
+		InitialDir    *uint16
+		Title         *uint16
+		Flags         uint32
+		FileOffset    uint16
+		FileExtension uint16
+		DefExt        *uint16
+		CustData      uintptr
+		FnHook        uintptr
+		TemplateName  *uint16
+		PvReserved    uintptr
+		DwReserved    uint32
+		FlagsEx       uint32
+	}{
+		Owner: owner, Filter: &f[0], FilterIndex: 1, File: &buf[0], MaxFile: uint32(len(buf)),
+		InitialDir: &dir[0], Title: &t[0],
+		Flags: 0x2 | 0x800 | 0x80000 | 0x8, // OVERWRITEPROMPT|PATHMUSTEXIST|EXPLORER|NOCHANGEDIR
+	}
+	if ext != "" {
+		ofn.DefExt = &de[0]
+	}
+	ofn.StructSize = uint32(unsafe.Sizeof(ofn))
+	r, _, _ := pGetSaveFileNameW.Call(uintptr(unsafe.Pointer(&ofn)))
+	runtime.KeepAlive(f)
+	runtime.KeepAlive(t)
+	runtime.KeepAlive(dir)
+	runtime.KeepAlive(de)
+	runtime.KeepAlive(buf)
+	if r == 0 {
+		return ""
+	}
+	return windows.UTF16ToString(buf)
 }

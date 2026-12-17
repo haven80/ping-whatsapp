@@ -21,3 +21,5 @@ func openPath(path string)                                { exec.Command("xdg-op
 
 func GetPlace(hwnd uintptr) (WinPlace, bool) { return WinPlace{}, false }
 func SetPlace(hwnd uintptr, p WinPlace)      {}
+
+func SaveFile(owner uintptr, title, name, filter string) string { return "" }
