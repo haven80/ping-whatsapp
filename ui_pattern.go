@@ -21,6 +21,7 @@ const tileDp = 180
 type patternKey struct {
 	bg, ink color.NRGBA
 	scale   float32
+	kind    string
 }
 
 var patternCache struct {
@@ -30,13 +31,15 @@ var patternCache struct {
 	px  int
 }
 
-func patternTile(p Pal, scale float32) (paint.ImageOp, int) {
-	ink := p.Text
-	ink.A = 0x0A
-	if p.Dark {
-		ink.A = 0x0F
+func patternTile(p Pal, bg color.NRGBA, kind string, scale float32) (paint.ImageOp, int) {
+	// inchiostro: scuro su sfondi chiari, chiaro su sfondi scuri (si guarda lo sfondo vero)
+	ink := rgb(0x000000)
+	ink.A = 0x0B
+	if lum(bg) < 0.45 {
+		ink = rgb(0xFFFFFF)
+		ink.A = 0x0D
 	}
-	k := patternKey{bg: p.Bg, ink: ink, scale: scale}
+	k := patternKey{bg: bg, ink: ink, scale: scale, kind: kind}
 	patternCache.mu.Lock()
 	defer patternCache.mu.Unlock()
 	if patternCache.px > 0 && patternCache.key == k {
@@ -44,8 +47,12 @@ func patternTile(p Pal, scale float32) (paint.ImageOp, int) {
 	}
 	px := int(math.Round(tileDp * float64(scale)))
 	img := image.NewRGBA(image.Rect(0, 0, px, px))
-	draw.Draw(img, img.Bounds(), image.NewUniform(p.Bg), image.Point{}, draw.Src)
-	drawDoodles(img, float32(scale), ink)
+	draw.Draw(img, img.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)
+	if kind == "dots" {
+		drawDots(img, float32(scale), ink)
+	} else {
+		drawDoodles(img, float32(scale), ink)
+	}
 	o := paint.NewImageOp(img)
 	o.Filter = paint.FilterNearest
 	patternCache.key, patternCache.op, patternCache.px = k, o, px
@@ -138,9 +145,43 @@ func drawDoodles(img *image.RGBA, s float32, ink color.NRGBA) {
 	fill(func() { circle(10, 176, 2.2) })
 }
 
-// fillPattern copre l'area con lo sfondo decorato.
-func fillPattern(gtx C, p Pal, area image.Rectangle) {
-	tile, px := patternTile(p, gtx.Metric.PxPerDp)
+// lum: luminosità percepita (0 nero, 1 bianco).
+func lum(c color.NRGBA) float64 {
+	return (0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)) / 255
+}
+
+// drawDots: puntini in file sfalsate.
+func drawDots(img *image.RGBA, s float32, ink color.NRGBA) {
+	w := img.Bounds().Dx()
+	r := vector.NewRasterizer(w, w)
+	ink.A = uint8(min(255, int(ink.A)*2))
+	src := image.NewUniform(ink)
+	const step = 22.5 // dp: 8 puntini per lato della piastrella
+	for row := 0; row < 8; row++ {
+		for col := 0; col < 8; col++ {
+			cx := (float32(col)*step + 6) * s
+			if row%2 == 1 {
+				cx += step / 2 * s
+			}
+			cy := (float32(row)*step + 6) * s
+			rad := 1.6 * s
+			r.Reset(w, w)
+			r.DrawOp = draw.Over
+			const k = 0.5523
+			r.MoveTo(cx+rad, cy)
+			r.CubeTo(cx+rad, cy+rad*k, cx+rad*k, cy+rad, cx, cy+rad)
+			r.CubeTo(cx-rad*k, cy+rad, cx-rad, cy+rad*k, cx-rad, cy)
+			r.CubeTo(cx-rad, cy-rad*k, cx-rad*k, cy-rad, cx, cy-rad)
+			r.CubeTo(cx+rad*k, cy-rad, cx+rad, cy-rad*k, cx+rad, cy)
+			r.ClosePath()
+			r.Draw(img, img.Bounds(), src, image.Point{})
+		}
+	}
+}
+
+// fillPattern copre l'area con lo sfondo delle chat (colore e disegno).
+func fillPattern(gtx C, p Pal, bg color.NRGBA, kind string, area image.Rectangle) {
+	tile, px := patternTile(p, bg, kind, gtx.Metric.PxPerDp)
 	if px <= 0 {
 		return
 	}

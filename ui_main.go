@@ -40,6 +40,10 @@ type Settings struct {
 	Single       bool     `json:"single_window"` // chat e lista nella stessa finestra
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
+	Wallpaper    string   `json:"wallpaper"`     // sfondo delle chat (vedi ui_wallpaper.go), "" = del tema
+	Pattern      string   `json:"pattern"`       // disegno sullo sfondo: "" disegnini, "dots" puntini, "none"
+	NoBand       bool     `json:"no_band"`       // niente fascia sfumata in cima alla finestra principale
+	ChatHeader   string   `json:"chat_header"`   // "photo": testata della chat con la foto o il colore del contatto
 	PlainChat    bool     `json:"plain_chat"`    // sfondo delle chat in tinta unita (senza disegnini)
 	Color        string   `json:"color"`         // tema di colore (vedi themes.go)
 	EmojiSet     string   `json:"emoji_set"`     // stile delle emoji (vedi emoji.go)
@@ -136,6 +140,11 @@ func NewUI(be *Backend, dir string) *UI {
 	if t := os.Getenv("PING_THEME"); t != "" {
 		u.setMu.Lock()
 		u.settings.Theme = t
+		u.setMu.Unlock()
+	}
+	if j := os.Getenv("PING_SET"); j != "" { // per le prove: impostazioni in JSON
+		u.setMu.Lock()
+		json.Unmarshal([]byte(j), &u.settings)
 		u.setMu.Unlock()
 	}
 	u.applyTheme()

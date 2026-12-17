@@ -24,6 +24,14 @@ type optionsState struct {
 	themeAuto  widget.Clickable
 	themeLight widget.Clickable
 	themeDark  widget.Clickable
+	themeBlack widget.Clickable
+	noBand     widget.Clickable
+	patDoodle  widget.Clickable
+	patDots    widget.Clickable
+	patNone    widget.Clickable
+	hdrPlain   widget.Clickable
+	hdrPhoto   widget.Clickable
+	wallBtns   map[string]*widget.Clickable
 	photos     widget.Clickable
 	sound      widget.Clickable
 	notify     widget.Clickable
@@ -36,7 +44,6 @@ type optionsState struct {
 	winSep     widget.Clickable
 	winOne     widget.Clickable
 	unreadTop  widget.Clickable
-	plainChat  widget.Clickable
 	colorBtns  map[string]*widget.Clickable
 	emojiBtns  map[string]*widget.Clickable
 	emojiPrev  map[string]paint.ImageOp
@@ -49,13 +56,18 @@ type optionsState struct {
 // applyTheme sceglie la palette in base all'impostazione e la applica a tutte le finestre.
 func (u *UI) applyTheme() {
 	u.setMu.Lock()
-	dark := u.settings.Theme == "dark" || (u.settings.Theme != "light" && SystemDarkMode())
+	black := u.settings.Theme == "black"
+	dark := black || u.settings.Theme == "dark" || (u.settings.Theme == "auto" || u.settings.Theme == "") && SystemDarkMode()
 	sc := schemeByID(u.settings.Color)
-	if dark {
+	switch {
+	case black:
+		u.pal = blackPal(sc.Dark)
+	case dark:
 		u.pal = sc.Dark
-	} else {
+	default:
 		u.pal = sc.Light
 	}
+	u.pal.Flat = u.settings.NoBand
 	u.setMu.Unlock()
 	var hwnds []uintptr
 	var wins []interface{ Invalidate() }
@@ -103,6 +115,47 @@ func (m *mainWin) optionsView(gtx C) D {
 	}
 	if o.themeDark.Clicked(gtx) {
 		setTheme("dark")
+	}
+	if o.themeBlack.Clicked(gtx) {
+		setTheme("black")
+	}
+	if o.noBand.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.NoBand = !s.NoBand })
+		u.applyTheme()
+	}
+	setPat := func(k string) {
+		u.Update(func(s *Settings) { s.Pattern, s.PlainChat = k, false })
+		u.invalidateAll()
+	}
+	if o.patDoodle.Clicked(gtx) {
+		setPat("")
+	}
+	if o.patDots.Clicked(gtx) {
+		setPat("dots")
+	}
+	if o.patNone.Clicked(gtx) {
+		setPat("none")
+	}
+	if o.hdrPlain.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.ChatHeader = "" })
+		u.invalidateAll()
+	}
+	if o.hdrPhoto.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.ChatHeader = "photo" })
+		u.invalidateAll()
+	}
+	if o.wallBtns == nil {
+		o.wallBtns = map[string]*widget.Clickable{}
+		for _, w := range wallpapers {
+			o.wallBtns[w.ID] = new(widget.Clickable)
+		}
+	}
+	for id, cl := range o.wallBtns {
+		if cl.Clicked(gtx) {
+			id := id
+			u.Update(func(s *Settings) { s.Wallpaper = id })
+			u.invalidateAll()
+		}
 	}
 	if o.photos.Clicked(gtx) {
 		u.setMu.Lock()
@@ -187,10 +240,6 @@ func (m *mainWin) optionsView(gtx C) D {
 			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
-	if o.plainChat.Clicked(gtx) {
-		u.Update(func(s *Settings) { s.PlainChat = !s.PlainChat })
-		u.invalidateAll()
-	}
 	if o.showDel.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.ShowDeleted = !s.ShowDeleted })
 		u.invalidateAll() // le chat aperte si ricaricano
@@ -243,6 +292,7 @@ func (m *mainWin) optionsView(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 18, Bottom: 8}.Layout(gtx, bold(lbl(th, 11.5, p.Accent, title)).Layout)
 		})
 	}
+	set := u.Settings()
 	theme := u.settings.Theme
 	if theme == "" {
 		theme = "auto"
@@ -327,6 +377,7 @@ func (m *mainWin) optionsView(gtx C) D {
 						seg(&o.themeAuto, "Sistema", theme == "auto"),
 						seg(&o.themeLight, "Chiaro", theme == "light"),
 						seg(&o.themeDark, "Scuro", theme == "dark"),
+						seg(&o.themeBlack, "Nero", theme == "black"),
 					)
 				})
 			})
@@ -336,7 +387,44 @@ func (m *mainWin) optionsView(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D { return m.colorGrid(gtx) })
 		}),
 		layout.Rigid(layout.Spacer{Height: 6}.Layout),
-		toggleRow(&o.plainChat, "Sfondo delle chat decorato", "Disegnini tenui dietro ai messaggi", !u.Settings().PlainChat),
+		toggleRow(&o.noBand, "Fascia sfumata in alto", "Testata della lista contatti colorata col tema", !set.NoBand),
+		section("CHAT"),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Sfondo").Layout)
+		}),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D { return m.wallGrid(gtx) })
+		}),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Disegno sullo sfondo").Layout)
+		}),
+		layout.Rigid(func(gtx C) D {
+			pk := patternKind(set)
+			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
+				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
+					return layout.Flex{}.Layout(gtx,
+						seg(&o.patDoodle, "Disegnini", pk == ""),
+						seg(&o.patDots, "Puntini", pk == "dots"),
+						seg(&o.patNone, "Nessuno", pk == "none"),
+					)
+				})
+			})
+		}),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Testata della chat").Layout)
+		}),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
+				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
+					return layout.Flex{}.Layout(gtx,
+						seg(&o.hdrPlain, "Semplice", set.ChatHeader != "photo"),
+						seg(&o.hdrPhoto, "Con la foto", set.ChatHeader == "photo"),
+					)
+				})
+			})
+		}),
 		section("EMOJI"),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 12, Right: 12}.Layout(gtx, func(gtx C) D { return m.emojiChooser(gtx) })
@@ -628,6 +716,75 @@ func (m *mainWin) emojiChooser(gtx C) D {
 				return d
 			})
 		}))
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
+}
+
+// wallGrid: i campioni degli sfondi delle chat.
+func (m *mainWin) wallGrid(gtx C) D {
+	th, p, o := m.th, m.pal, &m.opt
+	set := m.u.Settings()
+	const perRow = 6
+	gap := dp(gtx, 7)
+	w := (gtx.Constraints.Max.X - gap*(perRow-1)) / perRow
+	h := dp(gtx, 34)
+	var rows []layout.FlexChild
+	for start := 0; start < len(wallpapers); start += perRow {
+		end := min(start+perRow, len(wallpapers))
+		var cells []layout.FlexChild
+		for i := start; i < end; i++ {
+			wp := wallpapers[i]
+			s2 := set
+			s2.Wallpaper = wp.ID
+			bg := wallColor(p, s2)
+			if i > start {
+				cells = append(cells, layout.Rigid(layout.Spacer{Width: unit.Dp(float32(gap) / gtx.Metric.PxPerDp)}.Layout))
+			}
+			cl, sel := o.wallBtns[wp.ID], wp.ID == set.Wallpaper
+			cells = append(cells, layout.Rigid(func(gtx C) D {
+				return cl.Layout(gtx, func(gtx C) D {
+					pointer.CursorPointer.Add(gtx.Ops)
+					return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(func(gtx C) D {
+							r := image.Rect(0, 0, w, h)
+							rad := dp(gtx, 8)
+							switch {
+							case sel:
+								fillRRect(gtx, p.Accent, r, rad)
+								r = r.Inset(dp(gtx, 2))
+								fillRRect(gtx, p.Bg, r, rad-dp(gtx, 1))
+								r = r.Inset(dp(gtx, 1))
+							case cl.Hovered():
+								fillRRect(gtx, p.Faint, r, rad)
+								r = r.Inset(dp(gtx, 1))
+							default:
+								fillRRect(gtx, p.Divider, r, rad)
+								r = r.Inset(dp(gtx, 1))
+							}
+							fillRRect(gtx, bg, r, rad-dp(gtx, 2))
+							// due bollicine per far capire l'effetto
+							bw, bh := r.Dx()*42/100, dp(gtx, 6)
+							fillRRect(gtx, p.Surface, image.Rect(r.Min.X+dp(gtx, 4), r.Min.Y+dp(gtx, 6), r.Min.X+dp(gtx, 4)+bw, r.Min.Y+dp(gtx, 6)+bh), dp(gtx, 3))
+							fillRRect(gtx, p.Mine, image.Rect(r.Max.X-dp(gtx, 4)-bw, r.Max.Y-dp(gtx, 6)-bh, r.Max.X-dp(gtx, 4), r.Max.Y-dp(gtx, 6)), dp(gtx, 3))
+							return D{Size: image.Pt(w, h)}
+						}),
+						layout.Rigid(layout.Spacer{Height: 3}.Layout),
+						layout.Rigid(func(gtx C) D {
+							col := p.Muted
+							if sel {
+								col = p.Text
+							}
+							gtx.Constraints.Max.X = w + gap
+							return one(lbl(th, 10, col, wp.Name)).Layout(gtx)
+						}),
+					)
+				})
+			}))
+		}
+		if start > 0 {
+			rows = append(rows, layout.Rigid(layout.Spacer{Height: 8}.Layout))
+		}
+		rows = append(rows, layout.Rigid(func(gtx C) D { return layout.Flex{}.Layout(gtx, cells...) }))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
 }

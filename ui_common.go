@@ -34,6 +34,8 @@ type (
 
 type Pal struct {
 	Dark      bool
+	Black     bool        // nero puro (schermi OLED)
+	Flat      bool        // niente sfumature colorate nelle testate
 	Bg        color.NRGBA // fondo finestra
 	Surface   color.NRGBA // intestazioni, bolle altrui
 	Field     color.NRGBA // campi di testo
@@ -410,6 +412,9 @@ func fieldBox(gtx C, p Pal, focused bool, radius, padX, padY float32, w layout.W
 
 // headerBg: sfondo di una testata, con una leggera sfumatura del colore del tema dall'alto.
 func headerBg(gtx C, p Pal, size image.Point, k float32) {
+	if p.Flat {
+		k = 0
+	}
 	top := mixColor(p.Surface, p.Accent, k)
 	defer clip.Rect{Max: size}.Push(gtx.Ops).Pop()
 	paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Color1: top, Stop2: f32.Pt(0, float32(size.Y)), Color2: p.Surface}.Add(gtx.Ops)
@@ -419,6 +424,9 @@ func headerBg(gtx C, p Pal, size image.Point, k float32) {
 // bandTop / bandBottom: la fascia colorata in cima alla finestra principale (testata + ricerca),
 // in stile MSN Messenger: dal colore del tema, sfumando, fino allo sfondo.
 func bandColors(p Pal) (top, mid color.NRGBA) {
+	if p.Flat {
+		return p.Surface, p.Surface
+	}
 	k := float32(0.30)
 	if p.Dark {
 		k = 0.22

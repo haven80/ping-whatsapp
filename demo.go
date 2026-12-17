@@ -228,7 +228,7 @@ func fillDemo(b *Backend, u *UI) {
 		}
 		b.mu.Lock()
 		b.presence[c.jid] = &Presence{Online: c.online, LastSeen: ago(37 * time.Minute)}
-		b.avatars[c.jid] = nil
+		b.avatars[c.jid] = demoAvatar(c.jid)
 		b.mu.Unlock()
 	}
 	b.mu.Lock()
@@ -238,4 +238,50 @@ func fillDemo(b *Backend, u *UI) {
 	b.demoMe = "Max"
 	b.mu.Unlock()
 	b.reloadChats("")
+}
+
+// demoAvatar: un paio di foto profilo finte (tramonto, campo da calcio) per la demo.
+func demoAvatar(jid string) image.Image {
+	const n = 160
+	img := image.NewRGBA(image.Rect(0, 0, n, n))
+	switch jid {
+	case "393409876543@s.whatsapp.net": // Chiara: tramonto sul mare
+		for y := 0; y < n; y++ {
+			for x := 0; x < n; x++ {
+				t := float64(y) / n
+				var c color.RGBA
+				if y < n*62/100 {
+					c = color.RGBA{uint8(250 - 40*t), uint8(120 + 90*t), uint8(90 + 40*t), 255}
+				} else {
+					c = color.RGBA{uint8(40 + 30*t), uint8(70 + 30*t), uint8(120 + 20*t), 255}
+				}
+				dx, dy := float64(x-n/2), float64(y-n*58/100)
+				if d := math.Hypot(dx, dy); d < 26 && y < n*62/100 {
+					c = color.RGBA{255, 226, 150, 255}
+				} else if d < 46 && y < n*62/100 {
+					k := (46 - d) / 20 * 0.5
+					c.R, c.G = uint8(float64(c.R)*(1-k)+255*k), uint8(float64(c.G)*(1-k)+200*k)
+				}
+				img.SetRGBA(x, y, c)
+			}
+		}
+	case "120363000000001@g.us": // Calcetto: campo con le righe
+		for y := 0; y < n; y++ {
+			for x := 0; x < n; x++ {
+				g := uint8(130)
+				if (x/20)%2 == 0 {
+					g = 148
+				}
+				c := color.RGBA{50, g, 70, 255}
+				dx, dy := float64(x-n/2), float64(y-n/2)
+				if d := math.Hypot(dx, dy); (d > 34 && d < 38) || (x > n/2-2 && x < n/2+2) {
+					c = color.RGBA{235, 245, 235, 255}
+				}
+				img.SetRGBA(x, y, c)
+			}
+		}
+	default:
+		return nil
+	}
+	return img
 }

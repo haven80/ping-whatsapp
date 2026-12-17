@@ -702,6 +702,18 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 			}
 		}
 		paint.FillShape(gtx.Ops, bg, rr.Op(gtx.Ops))
+		if m.FromMe && h > dp(gtx, 30) {
+			// le mie bolle: leggera sfumatura verso il colore del tema, in basso
+			k := float32(0.10)
+			if p.Dark {
+				k = 0.14
+			}
+			st := rr.Push(gtx.Ops)
+			paint.LinearGradientOp{Stop1: f32.Pt(0, float32(h)*0.35), Color1: bg,
+				Stop2: f32.Pt(0, float32(h)), Color2: mixColor(bg, p.Accent, k)}.Add(gtx.Ops)
+			paint.PaintOp{}.Add(gtx.Ops)
+			st.Pop()
+		}
 		if !m.FromMe && !p.Dark {
 			paint.FillShape(gtx.Ops, argb(0x000000, 0x0a), clip.Stroke{Path: rr.Path(gtx.Ops), Width: 1}.Op())
 		}

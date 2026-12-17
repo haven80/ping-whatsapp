@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,6 +70,7 @@ type chatWin struct {
 	list      widget.List
 	editor    widget.Editor
 	btnSend   widget.Clickable
+	btnDown   widget.Clickable
 	btnAttach widget.Clickable
 	btnEmoji  widget.Clickable
 	media     map[string]*widget.Clickable
@@ -214,9 +216,10 @@ func (cw *chatWin) reload() {
 func (cw *chatWin) layout(gtx C) D {
 	p := cw.pal
 	cw.reload()
-	fillRect(gtx, p.Bg, image.Rectangle{Max: gtx.Constraints.Max})
-	if !cw.set.PlainChat {
-		fillPattern(gtx, p, image.Rectangle{Max: gtx.Constraints.Max})
+	bg := wallColor(p, cw.set)
+	fillRect(gtx, bg, image.Rectangle{Max: gtx.Constraints.Max})
+	if kind := patternKind(cw.set); kind != "none" {
+		fillPattern(gtx, p, bg, kind, image.Rectangle{Max: gtx.Constraints.Max})
 	}
 
 	// Azioni dei pulsanti (messaggi, pannello sticker/GIF, menu): vanno lette PRIMA di disegnare
@@ -592,6 +595,10 @@ func (cw *chatWin) pendingStrip(gtx C) D {
 
 func (cw *chatWin) header(gtx C) D {
 	p, be := cw.pal, cw.u.be
+	photo := cw.set.ChatHeader == "photo"
+	if photo {
+		p = photoTextPal(p) // testo bianco sopra la foto sfocata
+	}
 	c, _ := be.ChatByJID(cw.jid)
 	if c.Name == "" {
 		c.Name = cw.title
@@ -619,27 +626,48 @@ func (cw *chatWin) header(gtx C) D {
 	name := c.Name
 	d := cw.click("hdr", func() { cw.showProfile(cw.jid, name) }).Layout(gtx, func(gtx C) D {
 		pointer.CursorPointer.Add(gtx.Ops)
-		return cw.headerContent(gtx, c, pres, sub, subCol)
+		return cw.headerContent(gtx, p, photo, c, pres, sub, subCol)
 	})
 	call := m.Stop()
-	headerBg(gtx, p, d.Size, 0.10)
+	if photo {
+		photoHeaderBg(gtx, be, cw.jid, d.Size)
+	} else {
+		headerBg(gtx, cw.pal, d.Size, 0.10)
+	}
 	call.Add(gtx.Ops)
-	shadowBelow(gtx, p, d.Size)
+	shadowBelow(gtx, cw.pal, d.Size)
 	return d
 }
 
-func (cw *chatWin) headerContent(gtx C, c Chat, pres Presence, sub string, subCol color.NRGBA) D {
-	th, p, be := cw.th, cw.pal, cw.u.be
-	return layout.Inset{Left: 14, Right: 14, Top: 10, Bottom: 10}.Layout(gtx, func(gtx C) D {
+func (cw *chatWin) headerContent(gtx C, p Pal, photo bool, c Chat, pres Presence, sub string, subCol color.NRGBA) D {
+	th, be := cw.th, cw.u.be
+	pad, av := unit.Dp(10), float32(38)
+	if photo {
+		pad, av = 14, 44 // più alta: la foto si vede meglio
+	}
+	return layout.Inset{Left: 14, Right: 14, Top: pad, Bottom: pad}.Layout(gtx, func(gtx C) D {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx C) D {
-				return avatar(gtx, th, p, be, cw.jid, c.Name, 38, c.IsGroup, pres.Online && !c.IsGroup, p.Surface)
+				if photo { // cornice chiara intorno alla foto
+					s := dp(gtx, av+4)
+					fillRRect(gtx, argb(0xFFFFFF, 0xCC), image.Rectangle{Max: image.Pt(s, s)}, s*30/100)
+					defer op.Offset(image.Pt(dp(gtx, 2), dp(gtx, 2))).Push(gtx.Ops).Pop()
+					d := avatar(gtx, th, p, be, cw.jid, c.Name, av, c.IsGroup, pres.Online && !c.IsGroup, p.Surface)
+					return D{Size: d.Size.Add(image.Pt(dp(gtx, 4), dp(gtx, 4)))}
+				}
+				return avatar(gtx, th, p, be, cw.jid, c.Name, av, c.IsGroup, pres.Online && !c.IsGroup, p.Surface)
 			}),
 			layout.Rigid(layout.Spacer{Width: 11}.Layout),
 			layout.Flexed(1, func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(one(bold(lbl(th, 14.5, p.Text, c.Name))).Layout),
+					layout.Rigid(func(gtx C) D {
+						size := float32(14.5)
+						if photo {
+							size = 16
+						}
+						return one(bold(lbl(th, size, p.Text, c.Name))).Layout(gtx)
+					}),
 					layout.Rigid(func(gtx C) D {
 						if sub == "" {
 							return D{}
@@ -664,8 +692,17 @@ func (cw *chatWin) messages(gtx C) D {
 	ls := material.List(th, &cw.list)
 	ls.AnchorStrategy = material.Overlay
 	ls.Indicator.Color = argb(0x888888, 0x50)
-	return ls.Layout(gtx, len(cw.rows)+1, func(gtx C, i int) D {
+	pres := cw.u.be.PresenceOf(cw.jid)
+	typing := isTyping(pres)
+	if cw.btnDown.Clicked(gtx) {
+		cw.list.Position.BeforeEnd = false
+		cw.list.ScrollToEnd = true
+	}
+	d := ls.Layout(gtx, len(cw.rows)+1, func(gtx C, i int) D {
 		if i == len(cw.rows) {
+			if typing {
+				return cw.typingBubble(gtx, pres)
+			}
 			return layout.Spacer{Height: 10}.Layout(gtx)
 		}
 		r := cw.rows[i]
@@ -678,6 +715,79 @@ func (cw *chatWin) messages(gtx C) D {
 			})
 		}
 		return cw.bubbleRow(gtx, r)
+	})
+	if cw.list.Position.BeforeEnd && len(cw.rows) > 0 {
+		cw.downButton(gtx, d.Size)
+	}
+	return d
+}
+
+// typingBubble: la bolla con i tre puntini che saltellano mentre l'altro scrive.
+func (cw *chatWin) typingBubble(gtx C, pres Presence) D {
+	th, p := cw.th, cw.pal
+	return layout.Inset{Left: 14, Top: 4, Bottom: 12}.Layout(gtx, func(gtx C) D {
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx C) D {
+				w, h := dp(gtx, 54), dp(gtx, 30)
+				rr := clip.RRect{Rect: image.Rect(0, 0, w, h), NW: dp(gtx, 4), NE: h / 2, SE: h / 2, SW: h / 2}
+				sh := rr
+				sh.Rect = sh.Rect.Add(image.Pt(0, dp(gtx, 1)))
+				shA := uint8(0x16)
+				if p.Dark {
+					shA = 0x50
+				}
+				paint.FillShape(gtx.Ops, argb(0x000000, shA), sh.Op(gtx.Ops))
+				paint.FillShape(gtx.Ops, p.Surface, rr.Op(gtx.Ops))
+				t := float64(time.Now().UnixMilli()%1200) / 1200
+				for i := 0; i < 3; i++ {
+					ph := t - float64(i)*0.18
+					ph -= math.Floor(ph)
+					lift := 0.0
+					if ph < 0.4 {
+						lift = math.Sin(ph / 0.4 * math.Pi)
+					}
+					c := mixColor(p.Faint, p.Accent, float32(lift)*0.8)
+					sz := dp(gtx, 7)
+					x := dp(gtx, 11) + i*dp(gtx, 12)
+					y := (h-sz)/2 - int(lift*float64(dp(gtx, 4))) + dp(gtx, 1)
+					fillCircle(gtx, c, image.Rect(x, y, x+sz, y+sz))
+				}
+				gtx.Execute(op.InvalidateCmd{At: time.Now().Add(50 * time.Millisecond)})
+				return D{Size: image.Pt(w, h+dp(gtx, 1))}
+			}),
+			layout.Rigid(func(gtx C) D {
+				if pres.TypingBy == "" {
+					return D{}
+				}
+				l := one(lbl(th, 11, p.Faint, pres.TypingBy))
+				l.Font.Style = font.Italic
+				return layout.Inset{Left: 8}.Layout(gtx, l.Layout)
+			}),
+		)
+	})
+}
+
+// downButton: il pulsante tondo per tornare all'ultimo messaggio quando si è risaliti.
+func (cw *chatWin) downButton(gtx C, area image.Point) {
+	th, p := cw.th, cw.pal
+	sz := dp(gtx, 38)
+	pos := image.Pt(area.X-sz-dp(gtx, 16), area.Y-sz-dp(gtx, 14))
+	defer op.Offset(pos).Push(gtx.Ops).Pop()
+	cw.btnDown.Layout(gtx, func(gtx C) D {
+		pointer.CursorPointer.Add(gtx.Ops)
+		r := image.Rect(0, 0, sz, sz)
+		fillCircle(gtx, argb(0x000000, 0x22), r.Add(image.Pt(0, dp(gtx, 2))))
+		bg := p.Surface
+		if cw.btnDown.Hovered() {
+			bg = mixColor(p.Surface, p.Accent, 0.12)
+		}
+		fillCircle(gtx, bg, r)
+		g := gtx
+		g.Constraints = layout.Exact(r.Max)
+		layout.Center.Layout(g, func(gtx C) D {
+			return layout.Inset{Top: 2}.Layout(gtx, icon(th, 13, p.Accent, icChevron).Layout)
+		})
+		return D{Size: r.Max}
 	})
 }
 

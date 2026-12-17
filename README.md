@@ -42,7 +42,11 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 
 <div align="center">
 <img src="docs/screenshots/dark.png" alt="Ping con il tema scuro" width="820">
+
 <br><sub>Tema chiaro e scuro, automatico o a scelta.</sub>
+<br><br>
+<img src="docs/screenshots/sfondi.png" alt="Testata con la foto del contatto, sfondi colorati e tema Nero" width="820">
+<br><sub>Testata con la foto del contatto, sfondo Cielo e tema Nero con i puntini.</sub>
 </div>
 
 ## Funzioni
@@ -59,7 +63,8 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 - **Inoltra** fino a 5 chat in un colpo
 - **Sondaggi:** creali dalla graffetta, vota con un clic, guarda chi ha votato cosa
 - **Copia** il testo di un messaggio
-- Spunte di consegna e lettura, "sta scrivendo…", online e ultimo accesso
+- Spunte di consegna e lettura, "sta scrivendo…" con i puntini animati nella chat, online e ultimo accesso
+- Pulsante per tornare all'ultimo messaggio quando si risale nella chat
 
 </td>
 <td width="50%" valign="top">
@@ -160,9 +165,11 @@ Facoltativi, di solito già presenti:
 
 Dall'ingranaggio in alto nella finestra principale:
 
-- **Tema:** Sistema, Chiaro o Scuro
+- **Tema:** Sistema, Chiaro, Scuro o **Nero** (nero puro, ideale per gli schermi OLED)
 - **Emoji:** stile Google (incluso), Fluent 3D o piatte (Microsoft, come Windows 11) e Twemoji; quelli non inclusi si scaricano una volta, circa 10 MB
-- **Sfondo delle chat** decorato con disegnini tenui, oppure in tinta unita
+- **Sfondo delle chat:** 11 tinte (Crema, Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta, Salvia, Ardesia, Notte, Nero) oltre a quella del tema, con disegnini, puntini o in tinta unita
+- **Testata della chat:** semplice oppure con la foto del contatto o del gruppo, sfocata (o il suo colore, se non ha foto)
+- **Fascia sfumata in alto** nella lista contatti, attivabile o no
 - **Colori:** 10 temi (Ping, Azzurro, Oceano, Viola, Arancio, Ciliegia, Grafite e i pastello Rosa, Cielo, Menta), ognuno in versione chiara e scura
 - **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
 - **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ
