@@ -167,12 +167,12 @@ func (cw *chatWin) run() {
 		default:
 			if h, ok := hwndOf(e); ok && h != cw.hwnd {
 				cw.hwnd = h
-				dark := cw.u.Pal().Dark
+				look := cw.u.titleLook()
 				key := "chat:" + cw.jid
 				go func() { // fuori dal giro di eventi della finestra, che sta aspettando noi
 					WatchPlace(h, func(p WinPlace) { cw.u.storePlace(key, p) })
 					EnableFileDrop(h, cw.onDrop)
-					SetDarkTitleBar(h, dark)
+					ApplyTitleBar(h, look)
 					cw.u.restorePlace(key, h)
 				}()
 			}

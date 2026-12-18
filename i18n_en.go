@@ -338,4 +338,9 @@ var english = map[string]string{
 	"Copia la trascrizione":                                                                                                                 "Copy transcript",
 	"Testate in vetro":                                                                                                                      "Glass headers",
 	"Chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato":                                                              "Chats and the list scroll under the headers, blurred like frosted glass",
+	"Barra del titolo (Windows 11)":                                                                                                         "Title bar (Windows 11)",
+	"Come le altre finestre di Windows":                                                                                                     "Like the other Windows windows",
+	"Prende le tinte dello sfondo del desktop":                                                                                              "Picks up the colours of your desktop background",
+	"Vetro smerigliato, lascia intravedere cosa c'è dietro":                                                                                 "Frosted glass, shows a hint of what's behind",
+	"Dello stesso colore della testata di Ping":                                                                                             "The same colour as Ping's header",
 }

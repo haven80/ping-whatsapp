@@ -25,3 +25,14 @@ func SetPlace(hwnd uintptr, p WinPlace)      {}
 func SaveFile(owner uintptr, title, name, filter string) string { return "" }
 
 func SystemLang() string { return langFromEnv() }
+
+type TitleLook struct {
+	Dark          bool
+	Style         string
+	Caption, Text uint32
+}
+
+func ApplyTitleBar(hwnd uintptr, t TitleLook) {}
+
+// TitleStylesSupported: solo su Windows la barra del titolo si può personalizzare.
+func TitleStylesSupported() bool { return false }

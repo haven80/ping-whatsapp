@@ -540,3 +540,48 @@ func SystemLang() string {
 	}
 	return "en"
 }
+
+// TitleLook: come deve apparire la barra del titolo (Windows 11; su Windows 10 conta solo Dark).
+type TitleLook struct {
+	Dark          bool
+	Style         string // "" sistema, "mica", "acrylic", "color"
+	Caption, Text uint32 // colori RGB per Style "color"
+}
+
+// ApplyTitleBar imposta tema chiaro/scuro e materiale (Mica, Acrylic) o colore della barra del titolo.
+// Su sistemi che non lo supportano le chiamate falliscono senza conseguenze.
+func ApplyTitleBar(hwnd uintptr, t TitleLook) {
+	if hwnd == 0 {
+		return
+	}
+	SetDarkTitleBar(hwnd, t.Dark)
+	const (
+		dwmwaCaptionColor = 35
+		dwmwaTextColor    = 36
+		dwmwaBackdrop     = 38
+		colorDefault      = 0xFFFFFFFF
+	)
+	backdrop := int32(0) // automatico: quello che decide Windows
+	switch t.Style {
+	case "mica":
+		backdrop = 2
+	case "acrylic":
+		backdrop = 3
+	case "color":
+		backdrop = 1 // nessun materiale: tinta unita
+	}
+	pDwmSetWindowAttr.Call(hwnd, dwmwaBackdrop, uintptr(unsafe.Pointer(&backdrop)), 4)
+	caption, text := uint32(colorDefault), uint32(colorDefault)
+	if t.Style == "color" {
+		caption, text = colorRef(t.Caption), colorRef(t.Text)
+	}
+	pDwmSetWindowAttr.Call(hwnd, dwmwaCaptionColor, uintptr(unsafe.Pointer(&caption)), 4)
+	pDwmSetWindowAttr.Call(hwnd, dwmwaTextColor, uintptr(unsafe.Pointer(&text)), 4)
+}
+
+// colorRef: da 0xRRGGBB al COLORREF di Windows (0x00BBGGRR).
+func colorRef(rgb uint32) uint32 {
+	return (rgb&0xFF)<<16 | (rgb & 0xFF00) | (rgb>>16)&0xFF
+}
+
+func TitleStylesSupported() bool { return true }

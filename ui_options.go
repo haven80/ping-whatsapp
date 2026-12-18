@@ -6,6 +6,7 @@ import (
 	"gioui.org/op/paint"
 	"image"
 	"image/color"
+	"os"
 	"runtime"
 	"strconv"
 	"strings"
@@ -50,6 +51,7 @@ type optionsState struct {
 	unreadTop  widget.Clickable
 	noSearch   widget.Clickable
 	noGlass    widget.Clickable
+	titleBar   [4]widget.Clickable
 	trModel    [3]widget.Clickable
 	trLang     [3]widget.Clickable
 	trDl       widget.Clickable
@@ -95,9 +97,10 @@ func (u *UI) applyTheme() {
 		wins = append(wins, c.w)
 	}
 	u.mu.Unlock()
+	look := u.titleLook()
 	go func() { // fuori dal disegno: sono chiamate verso altre finestre
 		for _, h := range hwnds {
-			SetDarkTitleBar(h, dark)
+			ApplyTitleBar(h, look)
 		}
 	}()
 	for _, w := range wins {
@@ -309,6 +312,13 @@ func (m *mainWin) optionsView(gtx C) D {
 		u.Update(func(s *Settings) { s.TrHide = !s.TrHide })
 		u.invalidateAll()
 	}
+	for i, st := range []string{"", "mica", "acrylic", "color"} {
+		if o.titleBar[i].Clicked(gtx) {
+			st := st
+			u.Update(func(s *Settings) { s.TitleBar = st })
+			u.applyTheme() // riapplica la barra a tutte le finestre aperte
+		}
+	}
 	if o.noGlass.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.NoGlass = !s.NoGlass })
 		u.invalidateAll()
@@ -418,6 +428,40 @@ func (m *mainWin) optionsView(gtx C) D {
 		layout.Rigid(layout.Spacer{Height: 6}.Layout),
 		toggleRow(&o.noBand, T("Fascia sfumata in alto"), T("Testata della lista contatti colorata col tema"), !set.NoBand),
 		toggleRow(&o.noGlass, T("Testate in vetro"), T("Chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato"), !set.NoGlass),
+		layout.Rigid(func(gtx C) D {
+			if !TitleStylesSupported() && os.Getenv("PING_TEST_TITLE") == "" {
+				return D{}
+			}
+			tb := set.TitleBar
+			return layout.Inset{Top: 6, Bottom: 6}.Layout(gtx, func(gtx C) D {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx C) D {
+						return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Barra del titolo (Windows 11)")).Layout)
+					}),
+					layout.Rigid(func(gtx C) D {
+						return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
+							return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
+								return layout.Flex{}.Layout(gtx,
+									seg(&o.titleBar[0], T("Sistema"), tb == ""),
+									seg(&o.titleBar[1], "Mica", tb == "mica"),
+									seg(&o.titleBar[2], "Acrylic", tb == "acrylic"),
+									seg(&o.titleBar[3], T("Tema"), tb == "color"),
+								)
+							})
+						})
+					}),
+					layout.Rigid(func(gtx C) D {
+						d := map[string]string{
+							"":        T("Come le altre finestre di Windows"),
+							"mica":    T("Prende le tinte dello sfondo del desktop"),
+							"acrylic": T("Vetro smerigliato, lascia intravedere cosa c'è dietro"),
+							"color":   T("Dello stesso colore della testata di Ping"),
+						}[tb]
+						return layout.Inset{Left: 18, Right: 18, Top: 5}.Layout(gtx, lbl(th, 11.5, p.Faint, d).Layout)
+					}),
+				)
+			})
+		}),
 		section(T("CHAT")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Sfondo")).Layout)
@@ -990,4 +1034,17 @@ func (m *mainWin) toggleRowW(gtx C, cl *widget.Clickable, title, sub string, on 
 			return d
 		})
 	})
+}
+
+// titleLook: la barra del titolo che corrisponde a tema e opzioni attuali.
+func (u *UI) titleLook() TitleLook {
+	p := u.Pal()
+	t := TitleLook{Dark: p.Dark, Style: u.Settings().TitleBar}
+	if t.Style == "color" {
+		top, _ := bandColors(p) // lo stesso colore della cima della testata di Ping
+		t.Caption = uint32(top.R)<<16 | uint32(top.G)<<8 | uint32(top.B)
+		tx := p.Text
+		t.Text = uint32(tx.R)<<16 | uint32(tx.G)<<8 | uint32(tx.B)
+	}
+	return t
 }

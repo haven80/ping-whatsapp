@@ -42,6 +42,7 @@ type Settings struct {
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
 	NoSearch     bool     `json:"no_search"`     // barra di ricerca nascosta
 	NoGlass      bool     `json:"no_glass"`      // testate senza effetto vetro
+	TitleBar     string   `json:"title_bar"`     // barra del titolo di Windows: "", "mica", "acrylic", "color"
 	TrModel      string   `json:"tr_model"`      // modello di trascrizione ("" = small)
 	TrLang       string   `json:"tr_lang"`       // lingua dei vocali ("" = automatica)
 	TrAuto       bool     `json:"tr_auto"`       // trascrive da sé i vocali mostrati
@@ -565,12 +566,12 @@ func (m *mainWin) run() {
 		default:
 			if h, ok := hwndOf(e); ok {
 				m.hwnd = h
-				dark := m.u.Pal().Dark
+				look := m.u.titleLook()
 				first := !m.placed
 				m.placed = true
 				key := m.placeKey()
 				go func() { // mai chiamate sincrone verso la finestra dal suo giro di eventi
-					SetDarkTitleBar(h, dark)
+					ApplyTitleBar(h, look)
 					if first {
 						WatchPlace(h, func(p WinPlace) { m.u.storePlace(m.placeKeyNow(), p) })
 						EnableFileDrop(h, m.onDrop)
