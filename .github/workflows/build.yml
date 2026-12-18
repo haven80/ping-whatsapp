@@ -19,8 +19,8 @@ permissions:
 
 jobs:
   # Motore di trascrizione dei vocali: whisper.cpp, versione fissa, compilato statico.
-  # Windows: da Linux con MinGW; Linux: su Ubuntu 22.04 (glibc vecchia = compatibile).
-  engine:
+  # Linux su Ubuntu 22.04 (glibc vecchia = compatibile con più distribuzioni).
+  engine-linux:
     runs-on: ubuntu-22.04
     env:
       WHISPER_TAG: v1.9.6
@@ -30,40 +30,61 @@ jobs:
         id: cache
         with:
           path: engine-out
-          key: whisper-${{ env.WHISPER_TAG }}-${{ hashFiles('engine/*.cmake', 'engine/*.h') }}-1
-      - name: Compila whisper.cpp
+          key: whisper-linux-${{ env.WHISPER_TAG }}-1
+      - name: Compila whisper.cpp per Linux
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q cmake mingw-w64
           git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp wsrc
-          COMMON="-DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
-            -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON \
-            -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_OPENMP=OFF"
-          cmake -S wsrc -B b-linux $COMMON -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
-          cmake --build b-linux -j4 --target whisper-cli
-          cmake -S wsrc -B b-win $COMMON -DCMAKE_TOOLCHAIN_FILE=$PWD/engine/mingw-x86_64.cmake \
-            "-DCMAKE_C_FLAGS=-include $PWD/engine/wincompat.h" "-DCMAKE_CXX_FLAGS=-include $PWD/engine/wincompat.h" \
-            -DCMAKE_EXE_LINKER_FLAGS="-static"
-          cmake --build b-win -j4 --target whisper-cli
+          cmake -S wsrc -B b $(cat engine/cmake-flags.txt) -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          cmake --build b -j4 --target whisper-cli
           mkdir -p engine-out
-          strip -o engine-out/whisper-cli-linux-x86_64 b-linux/bin/whisper-cli
-          x86_64-w64-mingw32-strip -o engine-out/whisper-cli.exe b-win/bin/whisper-cli.exe
-          cp wsrc/samples/jfk.wav wsrc/LICENSE engine-out/
+          strip -o engine-out/whisper-cli-linux-x86_64 b/bin/whisper-cli
+          cp wsrc/LICENSE engine-out/
       - run: ls -la engine-out
       - uses: actions/upload-artifact@v4
         with:
-          name: whisper-engine
+          name: whisper-engine-linux
+          path: engine-out/
+
+  # Windows x64: da Linux con MinGW (Ubuntu 24.04, MinGW recente).
+  engine-windows:
+    runs-on: ubuntu-24.04
+    env:
+      WHISPER_TAG: v1.9.6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: engine-out
+          key: whisper-win-${{ env.WHISPER_TAG }}-${{ hashFiles('engine/*.cmake', 'engine/*.h', 'engine/*.txt') }}-1
+      - name: Compila whisper.cpp per Windows
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64
+          git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp wsrc
+          cmake -S wsrc -B b $(cat engine/cmake-flags.txt) -DCMAKE_TOOLCHAIN_FILE=$PWD/engine/mingw-x86_64.cmake \
+            "-DCMAKE_C_FLAGS=-include $PWD/engine/wincompat.h" "-DCMAKE_CXX_FLAGS=-include $PWD/engine/wincompat.h" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static"
+          cmake --build b -j4 --target whisper-cli
+          mkdir -p engine-out
+          x86_64-w64-mingw32-strip -o engine-out/whisper-cli.exe b/bin/whisper-cli.exe
+          cp wsrc/samples/jfk.wav engine-out/
+      - run: ls -la engine-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-engine-windows
           path: engine-out/
 
   # Prova vera del motore su Windows: trascrive il campione di whisper.cpp col modello più piccolo.
   engine-test-windows:
-    needs: engine
+    needs: engine-windows
     runs-on: windows-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: whisper-engine
+          name: whisper-engine-windows
           path: engine-out
       - name: Trascrizione di prova
         shell: bash
@@ -94,7 +115,8 @@ jobs:
           fetch-depth: 0 # servono i tag per sapere la versione
       - uses: actions/download-artifact@v4
         with:
-          name: whisper-engine
+          pattern: whisper-engine-*
+          merge-multiple: true
           path: engine
       - uses: actions/setup-go@v5
         with:
@@ -126,7 +148,7 @@ jobs:
   linux:
     # Ubuntu 22.04: una glibc non troppo recente, così il programma parte anche su distribuzioni
     # un po' più vecchie; su Fedora, Bazzite, Arch, Ubuntu recenti funziona senza problemi
-    needs: engine
+    needs: engine-linux
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +156,8 @@ jobs:
           fetch-depth: 0 # servono i tag per sapere la versione
       - uses: actions/download-artifact@v4
         with:
-          name: whisper-engine
+          pattern: whisper-engine-*
+          merge-multiple: true
           path: engine
       - uses: actions/setup-go@v5
         with:
