@@ -256,6 +256,11 @@ func (cw *chatWin) menuBar(gtx C, m *Message) D {
 	if text := cleanEdited(msg.Text); strings.TrimSpace(text) != "" && m.Kind != KAudio && m.Kind != KSticker {
 		items = append(items, chip("m-copy:", icCopy, T("Copia"), p.Text, func() { cw.copyText = text }))
 	}
+	if m.Kind == KAudio { // vocale trascritto: si copia la trascrizione
+		if text, st, _ := Transcript(m.Chat, m.ID); st == trDone && text != "…" {
+			items = append(items, chip("m-copy:", icCopy, T("Copia la trascrizione"), p.Text, func() { cw.copyText = text }))
+		}
+	}
 	if CanEdit(m) {
 		items = append(items, chip("m-edit:", "\uE70F", T("Modifica"), p.Text, func() { cw.startEdit(msg) }))
 	}
@@ -592,6 +597,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 		add(func(gtx C) D { return cw.picture(gtx, m) })
 	case KAudio:
 		add(func(gtx C) D { return cw.audio(gtx, m) })
+		add(func(gtx C) D { return cw.transcriptRow(gtx, m) })
 	case KDoc:
 		add(func(gtx C) D { return cw.document(gtx, m) })
 	case KLocation:

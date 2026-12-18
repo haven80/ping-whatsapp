@@ -41,6 +41,10 @@ type Settings struct {
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
 	NoSearch     bool     `json:"no_search"`     // barra di ricerca nascosta
+	TrModel      string   `json:"tr_model"`      // modello di trascrizione ("" = small)
+	TrLang       string   `json:"tr_lang"`       // lingua dei vocali ("" = automatica)
+	TrAuto       bool     `json:"tr_auto"`       // trascrive da sé i vocali mostrati
+	TrHide       bool     `json:"tr_hide"`       // niente pulsante Trascrivi
 	Lang         string   `json:"lang"`          // "" = lingua del sistema, "it", "en"
 	Wallpaper    string   `json:"wallpaper"`     // sfondo delle chat (vedi ui_wallpaper.go), "" = del tema
 	Pattern      string   `json:"pattern"`       // disegno sullo sfondo: "" disegnini, "dots" puntini, "none"
@@ -153,6 +157,8 @@ func NewUI(be *Backend, dir string) *UI {
 		u.setMu.Unlock()
 	}
 	u.applyTheme()
+	setTranscribeSettings(u.settings.TrModel, u.settings.TrLang)
+	initTranscribe(u.dir, be.db, func() { u.invalidateAll() })
 	if id := u.settings.EmojiSet; id != "" && id != "google" {
 		u.loadEmojiSet(id) // dal disco; se manca lo riscarica in sottofondo
 	}
@@ -184,6 +190,7 @@ func (u *UI) Settings() Settings {
 func (u *UI) Update(f func(s *Settings)) {
 	u.setMu.Lock()
 	f(&u.settings)
+	setTranscribeSettings(u.settings.TrModel, u.settings.TrLang)
 	u.setMu.Unlock()
 	u.saveSettings()
 }

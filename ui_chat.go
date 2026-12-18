@@ -65,7 +65,8 @@ type chatWin struct {
 	rxOpen      string     // messaggio con l'elenco delle reazioni aperto (clic)
 	editMenu    editMenu   // tasto destro sul campo di testo
 	audioTags   map[string]*rowTagT
-	audioW      map[string]int // larghezza della forma d'onda di ogni vocale (per i salti)
+	audioW      map[string]int  // larghezza della forma d'onda di ogni vocale (per i salti)
+	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	list      widget.List
 	editor    widget.Editor
@@ -109,7 +110,7 @@ type chatWin struct {
 
 func newChatWin(u *UI, jid string) *chatWin {
 	cw := &chatWin{u: u, jid: jid, w: new(app.Window), th: newTheme(),
-		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{},
+		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{},
 		hover: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}}
 	cw.list.Axis = layout.Vertical
 	cw.list.ScrollToEnd = true
@@ -1012,7 +1013,7 @@ func (cw *chatWin) onDrop(paths []string) {
 // newEmbeddedChat crea una chat da mostrare dentro la finestra principale (modalità finestra unica).
 func newEmbeddedChat(u *UI, host *mainWin, jid string) *chatWin {
 	cw := &chatWin{u: u, jid: jid, host: host, th: host.th,
-		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{},
+		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{},
 		hover: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}}
 	cw.list.Axis = layout.Vertical
 	cw.list.ScrollToEnd = true

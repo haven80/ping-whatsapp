@@ -75,6 +75,7 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 - Foto e **sticker** a piena qualità nella chat
 - **GIF animate** direttamente nella conversazione
 - **Vocali e audio si ascoltano dentro Ping**, con forma d'onda, pausa e salto con un clic (niente lettore esterno)
+- **Trascrizione dei vocali** come sul telefono, fatta sul tuo PC con Whisper (vedi sotto)
 - Video e documenti (tipo, pagine, dimensione); **tasto destro › Salva con nome…** su foto, video, audio, documenti e sticker
 - Posizioni con mappa, contatti, sondaggi, eventi
 - **Link cliccabili** con anteprima (titolo, descrizione e immagine), anche quando li invii tu, YouTube compreso
@@ -183,6 +184,20 @@ Dall'ingranaggio in alto nella finestra principale:
 - **Chiave KLIPY** per cercare GIF e sticker online
 - **Disconnetti questo PC**
 
+### Trascrizione dei vocali
+
+Sotto ogni vocale c'è il pulsante **Trascrivi**: il testo compare sotto la forma d'onda e resta salvato. La fa [Whisper](https://github.com/ggml-org/whisper.cpp) **sul tuo PC**: l'audio non esce dal computer.
+
+Non si scarica niente finché non lo chiedi: la prima volta Ping spiega che serve il modello di riconoscimento e quanto pesa, e lo scarica solo se sei d'accordo (oppure da *Opzioni › Vocali*). Puoi scegliere:
+
+| Modello | Download | Quando sceglierlo |
+|---|---|---|
+| Base | 60 MB | il più leggero, va bene per i vocali chiari |
+| **Small** (predefinito) | 190 MB | preciso e veloce |
+| Medium | 540 MB | il più preciso, anche con rumore e accenti, ma più lento |
+
+Il motore di trascrizione (pochi MB) è incluso in Ping e parte solo quando serve. Nelle Opzioni puoi anche scegliere la lingua (automatica, italiano, inglese), far trascrivere i vocali in automatico quando apri una chat, o nascondere il pulsante. Tasto destro su un vocale trascritto › *Copia la trascrizione*.
+
 ### GIF e sticker online
 
 Tenor, il servizio di Google, ha chiuso la sua API il 30 giugno 2026. Ping usa **[KLIPY](https://klipy.com)**, lo stesso servizio adottato da WhatsApp: è gratuito ma serve una chiave personale. Creala su [partner.klipy.com](https://partner.klipy.com) e incollala in *Opzioni › GIF e sticker online*. Senza chiave puoi comunque reinviare quelli ricevuti o crearne di nuovi dai file del PC.
@@ -190,7 +205,7 @@ Tenor, il servizio di Google, ha chiuso la sua API il 30 giugno 2026. Ping usa *
 ## Privacy e sicurezza
 
 - **Cifratura end-to-end come WhatsApp ufficiale.** Ping è un normale *dispositivo collegato*: i messaggi vengono cifrati sul PC con il protocollo Signal, e i file con una chiave casuale prima di essere caricati. I server vedono solo dati cifrati.
-- **Nessun server intermedio.** Ping parla direttamente con WhatsApp. Per l'anteprima di un link apre lui stesso la pagina, come fa il telefono (per YouTube, Vimeo, TikTok, Spotify, SoundCloud, Reddit e X lo chiede al servizio oEmbed del sito). L'unico altro servizio è KLIPY, e solo se inserisci una chiave: riceve il testo che cerchi e un identificativo anonimo, mai il contenuto delle chat.
+- **Nessun server intermedio.** Ping parla direttamente con WhatsApp. Per l'anteprima di un link apre lui stesso la pagina, come fa il telefono (per YouTube, Vimeo, TikTok, Spotify, SoundCloud, Reddit e X lo chiede al servizio oEmbed del sito). Se attivi la trascrizione dei vocali, il modello si scarica una volta da Hugging Face (il repository ufficiale di whisper.cpp), poi la trascrizione avviene senza rete. L'unico altro servizio è KLIPY, e solo se inserisci una chiave: riceve il testo che cerchi e un identificativo anonimo, mai il contenuto delle chat.
 - **Dati in locale.** Sessione, messaggi e file scaricati stanno in `%APPDATA%\Ping` e **non sono cifrati sul disco**: chi accede al tuo account Windows può leggerli. Per scollegare Ping in qualsiasi momento: *WhatsApp sul telefono › Dispositivi collegati*.
 
 | File in `%APPDATA%\Ping` | Contenuto |
@@ -198,6 +213,7 @@ Tenor, il servizio di Google, ha chiuso la sua API il 30 giugno 2026. Ping usa *
 | `session.db` | Chiavi del dispositivo collegato |
 | `ping.db` | Chat e messaggi |
 | `media\`, `avatars\` | File scaricati e foto profilo |
+| `whisper\` | Motore e modello della trascrizione (solo se l'hai attivata) |
 | `settings.json` | Opzioni |
 | `crash.log` | Eventuali errori (Ping prova a proseguire invece di chiudersi) |
 
@@ -278,6 +294,7 @@ Un tag `v*` (per esempio `git tag v1.0.0 && git push --tags`) pubblica una Relea
 | Interfaccia | [Gio](https://gioui.org), interfaccia nativa disegnata sulla GPU |
 | Archivio locale | SQLite in Go puro ([modernc.org/sqlite](https://gitlab.com/cznic/sqlite)) |
 | Video e GIF | Media Foundation su Windows (niente ffmpeg), ffmpeg su Linux |
+| Trascrizione | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 1.9.6, compilato dalla CI e incorporato con `-tags whisper` |
 | Audio | [gopus](https://github.com/thesyncim/gopus) per i vocali Opus, [go-mp3](https://github.com/hajimehoshi/go-mp3), uscita con [oto](https://github.com/ebitengine/oto): tutto in Go |
 | Sticker WebP | [nativewebp](https://github.com/HugoSmits86/nativewebp) |
 | Integrazione con Windows | API Win32: area di notifica, appunti, trascinamento, notifiche |
@@ -309,6 +326,7 @@ Ping è software libero, distribuito con licenza **GNU GPL v3** (vedi [LICENSE](
 | [Twemoji](https://github.com/jdecked/twemoji) (stile emoji facoltativo), © Twitter e collaboratori | CC-BY 4.0 |
 | [systray](https://github.com/fyne-io/systray), [godbus](https://github.com/godbus/dbus) | Apache 2.0 / BSD |
 | [gopus](https://github.com/thesyncim/gopus), [go-mp3](https://github.com/hajimehoshi/go-mp3), [oto](https://github.com/ebitengine/oto) | BSD-3 / Apache 2.0 |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (motore di trascrizione) e i modelli [Whisper](https://github.com/openai/whisper) di OpenAI | MIT |
 
 WhatsApp è un marchio di WhatsApp LLC. Ping è un progetto indipendente e non è collegato, approvato o sponsorizzato da WhatsApp o Meta.
 

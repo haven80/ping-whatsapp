@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"gioui.org/op/paint"
 	"image"
 	"image/color"
@@ -48,6 +49,13 @@ type optionsState struct {
 	winOne     widget.Clickable
 	unreadTop  widget.Clickable
 	noSearch   widget.Clickable
+	trModel    [3]widget.Clickable
+	trLang     [3]widget.Clickable
+	trDl       widget.Clickable
+	trCancel   widget.Clickable
+	trDel      widget.Clickable
+	trAuto     widget.Clickable
+	trHide     widget.Clickable
 	colorBtns  map[string]*widget.Clickable
 	emojiBtns  map[string]*widget.Clickable
 	emojiPrev  map[string]paint.ImageOp
@@ -270,6 +278,36 @@ func (m *mainWin) optionsView(gtx C) D {
 			go u.checkUpdate()
 		}
 	}
+	for i := range o.trModel {
+		if o.trModel[i].Clicked(gtx) {
+			id := whisperModels[i].ID
+			u.Update(func(s *Settings) { s.TrModel = id })
+			u.invalidateAll()
+		}
+	}
+	for i, l := range []string{"", "it", "en"} {
+		if o.trLang[i].Clicked(gtx) {
+			l := l
+			u.Update(func(s *Settings) { s.TrLang = l })
+		}
+	}
+	if o.trDl.Clicked(gtx) {
+		StartModelDownload(u.Settings().TrModel, nil)
+	}
+	if o.trCancel.Clicked(gtx) {
+		CancelModelDownload()
+	}
+	if o.trDel.Clicked(gtx) {
+		DeleteModel(u.Settings().TrModel)
+	}
+	if o.trAuto.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.TrAuto = !s.TrAuto })
+		u.invalidateAll()
+	}
+	if o.trHide.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.TrHide = !s.TrHide })
+		u.invalidateAll()
+	}
 	if o.noSearch.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.NoSearch = !s.NoSearch })
 		m.search.SetText("") // nascondendola, la ricerca in corso si annulla
@@ -322,61 +360,10 @@ func (m *mainWin) optionsView(gtx C) D {
 		theme = "auto"
 	}
 	seg := func(cl *widget.Clickable, label string, active bool) layout.FlexChild {
-		return layout.Flexed(1, func(gtx C) D {
-			return cl.Layout(gtx, func(gtx C) D {
-				pointer.CursorPointer.Add(gtx.Ops)
-				gtx.Constraints.Min.X = gtx.Constraints.Max.X
-				mc := op.Record(gtx.Ops)
-				c := p.Muted
-				if active {
-					c = p.AccentTxt
-				}
-				l := lbl(th, 12.5, c, label)
-				l.Alignment = 2
-				if active {
-					l.Font.Weight = font.SemiBold
-				}
-				d := layout.Inset{Top: 7, Bottom: 8}.Layout(gtx, l.Layout)
-				call := mc.Stop()
-				if active {
-					fillRRect(gtx, p.Accent, image.Rectangle{Max: d.Size}, dp(gtx, 8))
-				} else if cl.Hovered() {
-					fillRRect(gtx, p.Hover, image.Rectangle{Max: d.Size}, dp(gtx, 8))
-				}
-				call.Add(gtx.Ops)
-				return d
-			})
-		})
+		return segButton(gtx, th, p, cl, label, active)
 	}
 	toggleRow := func(cl *widget.Clickable, title, sub string, on bool) layout.FlexChild {
-		return layout.Rigid(func(gtx C) D {
-			return cl.Layout(gtx, func(gtx C) D {
-				pointer.CursorPointer.Add(gtx.Ops)
-				mc := op.Record(gtx.Ops)
-				d := layout.Inset{Left: 18, Right: 18, Top: 9, Bottom: 9}.Layout(gtx, func(gtx C) D {
-					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-						layout.Flexed(1, func(gtx C) D {
-							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(lbl(th, 13.5, p.Text, title).Layout),
-								layout.Rigid(func(gtx C) D {
-									if sub == "" {
-										return D{}
-									}
-									return lbl(th, 11.5, p.Muted, sub).Layout(gtx)
-								}),
-							)
-						}),
-						layout.Rigid(func(gtx C) D { return switchWidget(gtx, p, on) }),
-					)
-				})
-				call := mc.Stop()
-				if cl.Hovered() {
-					fillRect(gtx, p.Hover, image.Rectangle{Max: d.Size})
-				}
-				call.Add(gtx.Ops)
-				return d
-			})
-		})
+		return m.toggleRowW(gtx, cl, title, sub, on)
 	}
 
 	o.list.Axis = layout.Vertical
@@ -510,6 +497,8 @@ func (m *mainWin) optionsView(gtx C) D {
 		}),
 		section(T("MESSAGGI")),
 		toggleRow(&o.showDel, T("Mostra i messaggi eliminati"), T("Se qualcuno elimina un messaggio, qui resta visibile con l'etichetta Eliminato"), u.Settings().ShowDeleted),
+		section(T("VOCALI")),
+		layout.Rigid(func(gtx C) D { return m.transcribeOptions(gtx) }),
 		section(T("AVVISI")),
 		toggleRow(&o.sound, T("Suono per i nuovi messaggi"), "", u.settings.Sound),
 		toggleRow(&o.updates, T("Avvisami delle nuove versioni"), T("Versione installata: ")+Version, u.Settings().CheckUpdates),
@@ -825,4 +814,174 @@ func (m *mainWin) wallGrid(gtx C) D {
 		rows = append(rows, layout.Rigid(func(gtx C) D { return layout.Flex{}.Layout(gtx, cells...) }))
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
+}
+
+// transcribeOptions: la parte delle Opzioni sulla trascrizione dei vocali.
+func (m *mainWin) transcribeOptions(gtx C) D {
+	th, p, o := m.th, m.pal, &m.opt
+	set := m.u.Settings()
+	pad := layout.Inset{Left: 18, Right: 18}
+	note := func(s string) layout.FlexChild {
+		return layout.Rigid(func(gtx C) D { return pad.Layout(gtx, lbl(th, 11.5, p.Faint, s).Layout) })
+	}
+	if !TranscribeAvailable() {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			note(T("Questa versione di Ping non include il motore di trascrizione.")))
+	}
+	cur := whisperModelByID(set.TrModel)
+	installed := ModelInstalled(cur.ID)
+	dlModel, dlDone, dlErr := ModelDownload()
+	segRow := func(children ...layout.FlexChild) layout.FlexChild {
+		return layout.Rigid(func(gtx C) D {
+			return pad.Layout(gtx, func(gtx C) D {
+				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D { return layout.Flex{}.Layout(gtx, children...) })
+			})
+		})
+	}
+	small := func(s string) layout.FlexChild {
+		return layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, s).Layout)
+		})
+	}
+	seg := func(cl *widget.Clickable, label string, active bool) layout.FlexChild {
+		return segButton(gtx, th, p, cl, label, active)
+	}
+	var models []layout.FlexChild
+	for i, wm := range whisperModels {
+		models = append(models, seg(&o.trModel[i], wm.Name, wm.ID == cur.ID))
+	}
+	status := func(gtx C) D {
+		return pad.Layout(gtx, func(gtx C) D {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			switch {
+			case dlModel != "":
+				dm := whisperModelByID(dlModel)
+				frac := float32(dlDone) / float32(dm.Size)
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx C) D {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Flexed(1, lbl(th, 12, p.Text, fmt.Sprintf(T("Download di %s · %d%% di %s"), dm.Name, int(frac*100), mbText(dm.Size))).Layout),
+							layout.Rigid(func(gtx C) D { return linkButton(gtx, th, p, &o.trCancel, T("Annulla")) }),
+						)
+					}),
+					layout.Rigid(layout.Spacer{Height: 6}.Layout),
+					layout.Rigid(func(gtx C) D { gtx.Constraints.Min.X = gtx.Constraints.Max.X; return progressBar(gtx, p, frac) }),
+				)
+			case installed:
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(icon(th, 11, p.Online, icCheck).Layout),
+					layout.Rigid(layout.Spacer{Width: 6}.Layout),
+					layout.Flexed(1, lbl(th, 12, p.Text, fmt.Sprintf(T("%s installato sul PC · %s"), cur.Name, mbText(cur.Size))).Layout),
+					layout.Rigid(func(gtx C) D { return linkButton(gtx, th, p, &o.trDel, T("Elimina")) }),
+				)
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx C) D {
+					return o.trDl.Layout(gtx, func(gtx C) D {
+						pointer.CursorPointer.Add(gtx.Ops)
+						bg := p.Accent
+						if o.trDl.Hovered() {
+							bg = mixColor(p.Accent, rgb(0x000000), 0.12)
+						}
+						gtx.Constraints.Min.X = gtx.Constraints.Max.X
+						return rounded(gtx, bg, 10, 12, 8, func(gtx C) D {
+							l := bold(lbl(th, 13, p.AccentTxt, fmt.Sprintf(T("Scarica il modello · %s"), mbText(cur.Size))))
+							l.Alignment = 2
+							return l.Layout(gtx)
+						})
+					})
+				}),
+				layout.Rigid(func(gtx C) D {
+					if dlErr == "" {
+						return D{}
+					}
+					return layout.Inset{Top: 5}.Layout(gtx, lbl(th, 11.5, p.Danger, T(dlErr)).Layout)
+				}),
+			)
+		})
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		note(T("Trascrive i vocali con Whisper, sul tuo PC: l'audio non esce dal computer. Il modello di riconoscimento si scarica solo se lo chiedi.")),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
+		small(T("Modello")),
+		segRow(models...),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Top: 5}.Layout(gtx,
+				lbl(th, 11.5, p.Faint, T(cur.Desc)+" · "+mbText(cur.Size)).Layout)
+		}),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
+		layout.Rigid(status),
+		layout.Rigid(layout.Spacer{Height: 12}.Layout),
+		small(T("Lingua dei vocali")),
+		segRow(
+			seg(&o.trLang[0], T("Automatica"), set.TrLang != "it" && set.TrLang != "en"),
+			seg(&o.trLang[1], "Italiano", set.TrLang == "it"),
+			seg(&o.trLang[2], "English", set.TrLang == "en"),
+		),
+		layout.Rigid(layout.Spacer{Height: 4}.Layout),
+		m.toggleRowW(gtx, &o.trAuto, T("Trascrivi in automatico"), T("I vocali si trascrivono da soli quando apri la chat"), set.TrAuto),
+		m.toggleRowW(gtx, &o.trHide, T("Pulsante Trascrivi sui vocali"), T("Spento, i vocali restano senza pulsante"), !set.TrHide),
+	)
+}
+
+// segButton: una voce di un selettore a segmenti.
+func segButton(gtx C, th *material.Theme, p Pal, cl *widget.Clickable, label string, active bool) layout.FlexChild {
+	return layout.Flexed(1, func(gtx C) D {
+		return cl.Layout(gtx, func(gtx C) D {
+			pointer.CursorPointer.Add(gtx.Ops)
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			mc := op.Record(gtx.Ops)
+			c := p.Muted
+			if active {
+				c = p.AccentTxt
+			}
+			l := lbl(th, 12.5, c, label)
+			l.Alignment = 2
+			if active {
+				l.Font.Weight = font.SemiBold
+			}
+			d := layout.Inset{Top: 7, Bottom: 8}.Layout(gtx, l.Layout)
+			call := mc.Stop()
+			if active {
+				fillRRect(gtx, p.Accent, image.Rectangle{Max: d.Size}, dp(gtx, 8))
+			} else if cl.Hovered() {
+				fillRRect(gtx, p.Hover, image.Rectangle{Max: d.Size}, dp(gtx, 8))
+			}
+			call.Add(gtx.Ops)
+			return d
+		})
+	})
+}
+
+// toggleRowW: riga con titolo, spiegazione e interruttore.
+func (m *mainWin) toggleRowW(gtx C, cl *widget.Clickable, title, sub string, on bool) layout.FlexChild {
+	th, p := m.th, m.pal
+	return layout.Rigid(func(gtx C) D {
+		return cl.Layout(gtx, func(gtx C) D {
+			pointer.CursorPointer.Add(gtx.Ops)
+			mc := op.Record(gtx.Ops)
+			d := layout.Inset{Left: 18, Right: 18, Top: 9, Bottom: 9}.Layout(gtx, func(gtx C) D {
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Flexed(1, func(gtx C) D {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(lbl(th, 13.5, p.Text, title).Layout),
+							layout.Rigid(func(gtx C) D {
+								if sub == "" {
+									return D{}
+								}
+								return lbl(th, 11.5, p.Muted, sub).Layout(gtx)
+							}),
+						)
+					}),
+					layout.Rigid(func(gtx C) D { return switchWidget(gtx, p, on) }),
+				)
+			})
+			call := mc.Stop()
+			if cl.Hovered() {
+				fillRect(gtx, p.Hover, image.Rectangle{Max: d.Size})
+			}
+			call.Add(gtx.Ops)
+			return d
+		})
+	})
 }
