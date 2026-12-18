@@ -100,7 +100,7 @@ func KlipySearch(key, customer, kind, q string) ([]*OnlineItem, error) {
 			return nil, errors.New("chiave KLIPY non valida")
 		}
 		if msg == "" {
-			msg = fmt.Sprintf("errore %d", resp.StatusCode)
+			msg = fmt.Sprintf(T("errore %d"), resp.StatusCode)
 		}
 		return nil, errors.New("KLIPY: " + msg)
 	}
@@ -244,7 +244,7 @@ func (s *onlineSearch) run(key, customer, kind, q string, done func()) {
 			if err != nil {
 				s.err = err.Error()
 			} else if len(res) == 0 {
-				s.err = "Nessun risultato"
+				s.err = T("Nessun risultato")
 			}
 		}
 		s.mu.Unlock()

@@ -235,8 +235,8 @@ func trayProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 
 func showTrayMenu(hwnd uintptr) {
 	menu, _, _ := pCreatePopupMenu.Call()
-	open, _ := syscall.UTF16PtrFromString("Apri Ping")
-	quit, _ := syscall.UTF16PtrFromString("Esci")
+	open, _ := syscall.UTF16PtrFromString(T("Apri Ping"))
+	quit, _ := syscall.UTF16PtrFromString(T("Esci"))
 	pAppendMenuW.Call(menu, 0, 1, uintptr(unsafe.Pointer(open)))
 	pAppendMenuW.Call(menu, 0x800, 0, 0) // separatore
 	pAppendMenuW.Call(menu, 0, 2, uintptr(unsafe.Pointer(quit)))
@@ -529,4 +529,14 @@ func SaveFile(owner uintptr, title, name, filter string) (path string) {
 		return ""
 	}
 	return windows.UTF16ToString(buf)
+}
+
+// SystemLang: la lingua dell'interfaccia di Windows ("it", "en", …).
+func SystemLang() string {
+	r, _, _ := kernel32.NewProc("GetUserDefaultUILanguage").Call()
+	switch r & 0x3FF { // lingua principale del LANGID
+	case 0x10:
+		return "it"
+	}
+	return "en"
 }

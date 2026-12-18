@@ -211,9 +211,9 @@ func (b *Backend) onCall(meta types.BasicCallMeta, media string) {
 		chat = meta.GroupJID
 	}
 	chatID := chat.String()
-	text := "Chiamata vocale in arrivo"
+	text := T("Chiamata vocale in arrivo")
 	if media == "video" {
-		text = "Videochiamata in arrivo"
+		text = T("Videochiamata in arrivo")
 	}
 	ts := meta.Timestamp
 	if ts.IsZero() {

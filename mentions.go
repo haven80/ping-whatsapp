@@ -70,7 +70,7 @@ func (b *Backend) fetchMembers(group string) {
 	}
 	j, err := types.ParseJID(group)
 	if err != nil || j.Server != types.GroupServer {
-		fail("indirizzo del gruppo non valido")
+		fail(T("indirizzo del gruppo non valido"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -78,7 +78,7 @@ func (b *Backend) fetchMembers(group string) {
 	info, err := b.cli.GetGroupInfo(ctx, j)
 	if err != nil {
 		logHandled("partecipanti del gruppo "+group, err)
-		fail("partecipanti non disponibili: " + err.Error())
+		fail(T("partecipanti non disponibili: ") + err.Error())
 		return
 	}
 	me := b.myJID()
@@ -249,10 +249,10 @@ func mentionWire(text string, names map[string]string) (string, []string) {
 // NameOf: il nome da mostrare per chi ha scritto o reagito in una chat ("me" = Tu).
 func (b *Backend) NameOf(sender, chat string) string {
 	if sender == "me" || sender == "" {
-		return "Tu"
+		return T("Tu")
 	}
 	if me, _ := b.Me(); sender == me {
-		return "Tu"
+		return T("Tu")
 	}
 	if sender == chat {
 		if c, ok := b.ChatByJID(chat); ok && c.Name != "" {

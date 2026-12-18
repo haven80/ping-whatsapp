@@ -294,11 +294,11 @@ func AudioToggle(id string, file func() (string, error), invalidate func()) {
 func audioErrText(err error) string {
 	switch {
 	case errors.Is(err, errNoAudioDecoder):
-		return "formato non supportato"
+		return T("formato non supportato")
 	case err.Error() == "non connesso":
-		return "non collegato a WhatsApp"
+		return T("non collegato a WhatsApp")
 	}
-	return "non riproducibile"
+	return T("non riproducibile")
 }
 
 var errNoAudioDecoder = errors.New("nessun decoder per questo formato")

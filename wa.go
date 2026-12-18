@@ -618,7 +618,7 @@ func (b *Backend) onMessage(e *events.Message, live bool) {
 		if qj, err := types.ParseJID(pc.QuoteSender); err == nil {
 			qj = b.norm(qj)
 			if me := b.cli.Store.ID; me != nil && qj.User == me.User {
-				m.QuoteSender = "Tu"
+				m.QuoteSender = T("Tu")
 			} else {
 				m.QuoteSender = b.displayName(qj)
 			}

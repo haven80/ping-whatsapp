@@ -126,15 +126,15 @@ func layoutEditMenu(gtx C, th *material.Theme, p Pal, m *editMenu, ed *widget.Ed
 	}
 	dm := layout.UniformInset(4).Layout(g, func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			item(&m.cut, icCut, "Taglia", "Ctrl+X", sel != ""),
-			item(&m.cpy, icCopy, "Copia", "Ctrl+C", sel != ""),
-			item(&m.paste, icPaste, "Incolla", "Ctrl+V", true),
+			item(&m.cut, icCut, T("Taglia"), "Ctrl+X", sel != ""),
+			item(&m.cpy, icCopy, T("Copia"), "Ctrl+C", sel != ""),
+			item(&m.paste, icPaste, T("Incolla"), "Ctrl+V", true),
 			layout.Rigid(func(gtx C) D {
 				r := image.Rect(dp(gtx, 8), dp(gtx, 4), gtx.Constraints.Min.X-dp(gtx, 8), dp(gtx, 5))
 				fillRect(gtx, p.Divider, r)
 				return D{Size: image.Pt(gtx.Constraints.Min.X, dp(gtx, 9))}
 			}),
-			item(&m.all, icSelectAll, "Seleziona tutto", "Ctrl+A", ed.Len() > 0),
+			item(&m.all, icSelectAll, T("Seleziona tutto"), "Ctrl+A", ed.Len() > 0),
 		)
 	})
 	menu := mc.Stop()

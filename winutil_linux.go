@@ -129,9 +129,9 @@ func StartTray(onOpen, onQuit, onClick func()) {
 		systray.SetIcon(appIconPNG)
 		systray.SetTitle("Ping")
 		systray.SetTooltip("Ping")
-		open := systray.AddMenuItem("Apri Ping", "")
+		open := systray.AddMenuItem(T("Apri Ping"), "")
 		systray.AddSeparator()
-		quit := systray.AddMenuItem("Esci", "")
+		quit := systray.AddMenuItem(T("Esci"), "")
 		systray.SetOnTapped(onOpen)
 		go func() {
 			for {
@@ -226,7 +226,7 @@ func Notify(title, text string) {
 		hints := map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("ping-whatsapp")}
 		var id uint32
 		err := obj.Call("org.freedesktop.Notifications.Notify", 0, "Ping", replace, iconPath(), title, text,
-			[]string{"default", "Apri"}, hints, int32(-1)).Store(&id)
+			[]string{"default", T("Apri")}, hints, int32(-1)).Store(&id)
 		if err == nil {
 			notif.mu.Lock()
 			notif.last = id
@@ -447,3 +447,6 @@ func SaveFile(owner uintptr, title, name, filter string) string {
 	}
 	return strings.TrimSpace(string(out))
 }
+
+// SystemLang: la lingua del sistema dalle variabili d'ambiente ("it", "en", …).
+func SystemLang() string { return langFromEnv() }

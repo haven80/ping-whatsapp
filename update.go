@@ -94,7 +94,7 @@ func (u *UI) checkUpdate() {
 	}
 	updates.mu.Unlock()
 	if notify && u.Settings().Notify {
-		Notify("È disponibile Ping "+best.Tag, "Aprilo dalla lista delle chat per scaricarlo.")
+		Notify(T("È disponibile Ping ")+best.Tag, T("Aprilo dalla lista delle chat per scaricarlo."))
 	}
 	u.invalidateAll()
 }

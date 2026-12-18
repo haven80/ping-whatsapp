@@ -313,10 +313,6 @@ func thumbOp(key string, data []byte) (paint.ImageOp, image.Point, bool) {
 
 // ---- date e ore in italiano ----
 
-var giorni = []string{"dom", "lun", "mar", "mer", "gio", "ven", "sab"}
-var giorniLunghi = []string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"}
-var mesi = []string{"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"}
-
 func dayStart(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
@@ -332,9 +328,9 @@ func listTime(t time.Time) string {
 	case !t.Before(today):
 		return t.Format("15:04")
 	case !t.Before(today.AddDate(0, 0, -1)):
-		return "ieri"
+		return T("ieri")
 	case !t.Before(today.AddDate(0, 0, -6)):
-		return giorni[t.Weekday()]
+		return dayShort(int(t.Weekday()))
 	}
 	return t.Format("02/01/06")
 }
@@ -344,14 +340,16 @@ func dayLabel(t time.Time) string {
 	today := dayStart(time.Now())
 	switch {
 	case !t.Before(today):
-		return "Oggi"
+		return T("Oggi")
 	case !t.Before(today.AddDate(0, 0, -1)):
-		return "Ieri"
+		return T("Ieri")
 	case !t.Before(today.AddDate(0, 0, -6)):
-		s := giorniLunghi[t.Weekday()]
-		return strings.ToUpper(s[:1]) + s[1:]
+		return dayLong(int(t.Weekday()))
 	}
-	s := t.Format("2") + " " + mesi[t.Month()-1]
+	s := t.Format("2") + " " + monthName(int(t.Month()-1))
+	if lang() == "en" {
+		s = monthName(int(t.Month()-1)) + " " + t.Format("2")
+	}
 	if t.Year() != time.Now().Year() {
 		s += " " + t.Format("2006")
 	}
@@ -369,11 +367,15 @@ func lastSeenText(p Presence) string {
 	today := dayStart(time.Now())
 	switch {
 	case !t.Before(today):
-		return "ultimo accesso oggi alle " + t.Format("15:04")
+		return T("ultimo accesso oggi alle ") + t.Format("15:04")
 	case !t.Before(today.AddDate(0, 0, -1)):
-		return "ultimo accesso ieri alle " + t.Format("15:04")
+		return T("ultimo accesso ieri alle ") + t.Format("15:04")
 	}
-	return "ultimo accesso il " + t.Format("02/01") + " alle " + t.Format("15:04")
+	d := t.Format("02/01")
+	if lang() == "en" {
+		d = t.Format("Jan 2")
+	}
+	return T("ultimo accesso il ") + d + T(" alle ") + t.Format("15:04")
 }
 
 func isTyping(p Presence) bool { return !p.Typing.IsZero() && time.Since(p.Typing) < 12*time.Second }

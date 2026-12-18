@@ -183,7 +183,7 @@ func (cw *chatWin) profileView(gtx C) D {
 		if n == 0 {
 			n = len(members) + 1
 		}
-		sub = "Gruppo · " + strconv.Itoa(n) + " partecipanti"
+		sub = T("Gruppo · ") + strconv.Itoa(n) + T(" partecipanti")
 	}
 	if sub != "" && sub != info.Name {
 		items = append(items, layout.Rigid(layout.Spacer{Height: 3}.Layout), centerText(13, p.Muted, sub, false))
@@ -221,12 +221,12 @@ func (cw *chatWin) profileView(gtx C) D {
 		}
 		var bs []layout.FlexChild
 		if isMine {
-			bs = append(bs, btn(&pv.write, icSend, "Torna alla chat"))
+			bs = append(bs, btn(&pv.write, icSend, T("Torna alla chat")))
 		} else {
-			bs = append(bs, btn(&pv.write, icSend, "Scrivi"))
+			bs = append(bs, btn(&pv.write, icSend, T("Scrivi")))
 		}
 		if info.Phone != "" && !strings.Contains(info.Phone, "∙") {
-			bs = append(bs, btn(&pv.copyNum, icPhone, "Copia numero"))
+			bs = append(bs, btn(&pv.copyNum, icPhone, T("Copia numero")))
 		}
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return layout.Flex{Spacing: layout.SpaceSides}.Layout(gtx, bs...)
@@ -234,7 +234,7 @@ func (cw *chatWin) profileView(gtx C) D {
 	items = append(items, layout.Rigid(layout.Spacer{Height: 6}.Layout))
 	// dettagli
 	if info.Business != "" {
-		items = append(items, section("ACCOUNT BUSINESS", text("✔ "+info.Business)))
+		items = append(items, section(T("ACCOUNT BUSINESS"), text("✔ "+info.Business)))
 	}
 	if !info.IsGroup {
 		about := info.About
@@ -242,20 +242,20 @@ func (cw *chatWin) profileView(gtx C) D {
 			about = "…"
 		}
 		if about != "" {
-			items = append(items, section("INFO", text(about)))
+			items = append(items, section(T("INFO"), text(about)))
 		}
 		if info.PushName != "" && info.PushName != info.Name {
-			items = append(items, section("NOME SU WHATSAPP", text("~"+info.PushName)))
+			items = append(items, section(T("NOME SU WHATSAPP"), text("~"+info.PushName)))
 		}
 	} else {
 		if info.Topic != "" {
-			items = append(items, section("DESCRIZIONE", text(info.Topic)))
+			items = append(items, section(T("DESCRIZIONE"), text(info.Topic)))
 		}
 		if !info.Created.IsZero() {
-			items = append(items, section("CREATO", text(strconv.Itoa(info.Created.Day())+" "+mesi[info.Created.Month()-1]+" "+strconv.Itoa(info.Created.Year()))))
+			items = append(items, section(T("CREATO"), text(fullDate(info.Created))))
 		}
 		if len(members) > 0 {
-			items = append(items, section(strconv.Itoa(len(members))+" PARTECIPANTI OLTRE A TE", func(gtx C) D {
+			items = append(items, section(strconv.Itoa(len(members))+T(" PARTECIPANTI OLTRE A TE"), func(gtx C) D {
 				var rows []layout.FlexChild
 				for _, mb := range members {
 					mb := mb
@@ -276,7 +276,7 @@ func (cw *chatWin) profileView(gtx C) D {
 										if !mb.Admin {
 											return D{}
 										}
-										return rounded(gtx, subtleBg(p), 6, 6, 2, lbl(th, 10.5, p.Accent, "Admin").Layout)
+										return rounded(gtx, subtleBg(p), 6, 6, 2, lbl(th, 10.5, p.Accent, T("Admin")).Layout)
 									}),
 								)
 							})
@@ -306,13 +306,13 @@ func (cw *chatWin) profileView(gtx C) D {
 			})
 		}))
 	} else if info.Err != "" {
-		items = append(items, layout.Rigid(layout.Spacer{Height: 10}.Layout), centerText(11.5, p.Faint, "Alcuni dettagli non sono disponibili ("+info.Err+")", false))
+		items = append(items, layout.Rigid(layout.Spacer{Height: 10}.Layout), centerText(11.5, p.Faint, T("Alcuni dettagli non sono disponibili (")+info.Err+")", false))
 	}
 	items = append(items, layout.Rigid(layout.Spacer{Height: 20}.Layout))
 
-	title := "Info contatto"
+	title := T("Info contatto")
 	if info.IsGroup {
-		title = "Info gruppo"
+		title = T("Info gruppo")
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx C) D {

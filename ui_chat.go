@@ -350,7 +350,7 @@ func (cw *chatWin) layout(gtx C) D {
 	if cw.copyText != "" {
 		gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(cw.copyText))})
 		cw.copyText = ""
-		cw.notify("Testo copiato", true)
+		cw.notify(T("Testo copiato"), true)
 	}
 	if cw.focusEditor {
 		gtx.Execute(key.FocusCmd{Tag: &cw.editor})
@@ -446,11 +446,11 @@ func (cw *chatWin) send() {
 					caption, captionUsed = text, true
 				}
 				if err := be.SendImage(jid, a.path, caption, r); err != nil {
-					cw.showNotice("Foto non inviata: " + err.Error())
+					cw.showNotice(T("Foto non inviata: ") + T(err.Error()))
 				}
 			case "gif":
 				if err := be.SendGIFFile(jid, a.path, r); err != nil {
-					cw.showNotice("GIF non inviata: " + err.Error())
+					cw.showNotice(T("GIF non inviata: ") + T(err.Error()))
 				}
 			default:
 				be.SendFile(jid, a.path, r)
@@ -475,7 +475,7 @@ type pendingAtt struct {
 func (cw *chatWin) paste() {
 	c, err := ReadClipboard(cw.owner())
 	if err != nil {
-		cw.showNotice("Impossibile leggere gli appunti")
+		cw.showNotice(T("Impossibile leggere gli appunti"))
 		return
 	}
 	switch {
@@ -582,7 +582,7 @@ func (cw *chatWin) pendingStrip(gtx C) D {
 			}))
 		}
 		items = append(items, layout.Flexed(1, func(gtx C) D {
-			return layout.Inset{Left: 4, Top: 4}.Layout(gtx, lbl(th, 11.5, p.Faint, "Invio per mandare · il testo diventa la didascalia").Layout)
+			return layout.Inset{Left: 4, Top: 4}.Layout(gtx, lbl(th, 11.5, p.Faint, T("Invio per mandare · il testo diventa la didascalia")).Layout)
 		}))
 		return layout.Flex{}.Layout(gtx, items...)
 	})
@@ -607,12 +607,12 @@ func (cw *chatWin) header(gtx C) D {
 	sub, subCol := "", p.Muted
 	switch {
 	case isTyping(pres):
-		sub, subCol = "sta scrivendo…", p.Accent
+		sub, subCol = T("sta scrivendo…"), p.Accent
 		if c.IsGroup && pres.TypingBy != "" {
-			sub = pres.TypingBy + " sta scrivendo…"
+			sub = pres.TypingBy + T(" sta scrivendo…")
 		}
 	case c.IsGroup:
-		sub = "Gruppo"
+		sub = T("Gruppo")
 	default:
 		sub = lastSeenText(pres)
 		if pres.Online {
@@ -687,7 +687,7 @@ func (cw *chatWin) headerContent(gtx C, p Pal, photo bool, c Chat, pres Presence
 func (cw *chatWin) messages(gtx C) D {
 	th, p := cw.th, cw.pal
 	if len(cw.rows) == 0 {
-		return layout.Center.Layout(gtx, lbl(th, 12.5, p.Faint, "Nessun messaggio qui. Scrivi qualcosa!").Layout)
+		return layout.Center.Layout(gtx, lbl(th, 12.5, p.Faint, T("Nessun messaggio qui. Scrivi qualcosa!")).Layout)
 	}
 	ls := material.List(th, &cw.list)
 	ls.AnchorStrategy = material.Overlay
@@ -846,7 +846,7 @@ func (cw *chatWin) composer(gtx C) D {
 					return fieldBox(gtx, p, gtx.Focused(&cw.editor), 12, 12, 9, func(gtx C) D {
 						gtx.Constraints.Max.Y = dp(gtx, 120)
 						gtx.Constraints.Min.X = gtx.Constraints.Max.X
-						e := material.Editor(th, &cw.editor, "Scrivi un messaggio")
+						e := material.Editor(th, &cw.editor, T("Scrivi un messaggio"))
 						e.TextSize = unit.Sp(13.5)
 						e.Color = p.Text
 						e.HintColor = p.Faint
@@ -952,7 +952,7 @@ func (cw *chatWin) replyStrip(gtx C) D {
 	if r == nil {
 		return D{}
 	}
-	who := "Tu"
+	who := T("Tu")
 	if !r.FromMe {
 		who = r.SenderName
 		if who == "" {
@@ -973,9 +973,9 @@ func (cw *chatWin) replyStrip(gtx C) D {
 					gtx.Constraints.Min.X = gtx.Constraints.Max.X
 					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 						layout.Rigid(func(gtx C) D {
-							title := "Rispondi a " + who
+							title := T("Rispondi a ") + who
 							if editing {
-								title = "Modifica messaggio · Esc per annullare"
+								title = T("Modifica messaggio · Esc per annullare")
 							}
 							return one(bold(lbl(th, 11.5, p.Accent, title))).Layout(gtx)
 						}),
@@ -1048,8 +1048,8 @@ func (cw *chatWin) pickAndSend() {
 	owner, jid, reply := cw.owner(), cw.jid, cw.reply
 	cw.reply = nil
 	go func() {
-		path := PickFile(owner, "Invia un file",
-			"Foto e documenti|*.jpg;*.jpeg;*.png;*.pdf;*.doc;*.docx;*.xls;*.xlsx;*.ppt;*.pptx;*.zip;*.txt|Tutti i file|*.*")
+		path := PickFile(owner, T("Invia un file"),
+			T("Foto e documenti|*.jpg;*.jpeg;*.png;*.pdf;*.doc;*.docx;*.xls;*.xlsx;*.ppt;*.pptx;*.zip;*.txt|Tutti i file|*.*"))
 		if path == "" {
 			return
 		}
@@ -1057,7 +1057,7 @@ func (cw *chatWin) pickAndSend() {
 		switch {
 		case strings.HasSuffix(lower, ".gif"):
 			if err := cw.u.be.SendGIFFile(jid, path, reply); err != nil {
-				cw.showNotice("GIF non inviata: " + err.Error())
+				cw.showNotice(T("GIF non inviata: ") + T(err.Error()))
 			}
 		case strings.HasSuffix(lower, ".mp4"):
 			cw.u.be.SendGIFFile(jid, path, reply) // breve video: inviato come GIF

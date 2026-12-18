@@ -12,10 +12,10 @@ Lista contatti compatta, una finestra per ogni conversazione, nessun browser nas
 [![Ultima versione](https://img.shields.io/github/v/release/haven80/ping-whatsapp?include_prereleases&label=versione&color=1f9d7a)](https://github.com/haven80/ping-whatsapp/releases)
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-Wayland%20%7C%20X11-FCC624?logo=linux&logoColor=black)
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 [![Licenza GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-blue)](LICENSE)
 
-[**Scarica**](https://github.com/haven80/ping-whatsapp/releases) · [Funzioni](#funzioni) · [Come si usa](#come-si-usa) · [Privacy](#privacy-e-sicurezza) · [Compilare](#compilare-dai-sorgenti)
+[**Scarica**](https://github.com/haven80/ping-whatsapp/releases) · [Funzioni](#funzioni) · [Come si usa](#come-si-usa) · [Privacy](#privacy-e-sicurezza) · [Compilare](#compilare-dai-sorgenti) · [English](#english)
 
 <br>
 
@@ -165,6 +165,7 @@ Facoltativi, di solito già presenti:
 
 Dall'ingranaggio in alto nella finestra principale:
 
+- **Lingua:** italiano o inglese; in automatico segue la lingua del sistema
 - **Tema:** Sistema, Chiaro, Scuro o **Nero** (nero puro, ideale per gli schermi OLED)
 - **Emoji:** stile Google (incluso), Fluent 3D o piatte (Microsoft, come Windows 11) e Twemoji; quelli non inclusi si scaricano una volta, circa 10 MB
 - **Sfondo delle chat:** 11 tinte (Crema, Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta, Salvia, Ardesia, Notte, Nero) oltre a quella del tema, con disegnini, puntini o in tinta unita
@@ -280,6 +281,17 @@ Un tag `v*` (per esempio `git tag v1.0.0 && git push --tags`) pubblica una Relea
 | Integrazione con Linux | D-Bus: notifiche, area di notifica ([systray](https://github.com/fyne-io/systray)), portale per scegliere i file, tema chiaro/scuro |
 
 </details>
+
+## English
+
+Ping is a lightweight, native WhatsApp client for Windows and Linux in the style of MSN Messenger: a compact contact list, one window per conversation (or a single window, if you prefer) and no hidden browser inside. It uses a few dozen MB of RAM instead of the hundreds of the official app.
+
+- **The interface is available in English.** It follows the system language automatically; you can also pick it under Options › Language.
+- Text, emoji, photos, videos, GIFs, stickers, voice notes with a built-in player, documents, polls, replies, reactions, forwarding, editing and deleting, @mentions, link previews.
+- Themes (light, dark, pure black), 10 colour schemes, 11 chat backgrounds, chat header with the contact's photo, 4 emoji styles.
+- Link it like WhatsApp Web: Settings › Linked devices › Link a device, then scan the QR code.
+
+Download it from [Releases](https://github.com/haven80/ping-whatsapp/releases): `Ping.exe` for Windows (no installation needed), `ping-linux-x86_64.tar.gz` for Linux (run `./install.sh`).
 
 ## Crediti e licenze
 

@@ -87,7 +87,7 @@ func (cw *chatWin) linkStrip(gtx C) D {
 						layout.Flexed(1, func(gtx C) D {
 							if prev == nil {
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-									layout.Rigid(one(lbl(th, 12, p.Muted, "Caricamento anteprima…")).Layout),
+									layout.Rigid(one(lbl(th, 12, p.Muted, T("Caricamento anteprima…"))).Layout),
 									layout.Rigid(one(lbl(th, 11.5, linkColor(p), host)).Layout),
 								)
 							}

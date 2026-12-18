@@ -244,22 +244,22 @@ func (cw *chatWin) menuBar(gtx C, m *Message) D {
 		}
 	}
 	items := []layout.Widget{
-		chip("m-reply:", "\uE97A", "Rispondi", p.Text, func() { cw.startReply(msg) }),
-		chip("m-react:", "", "Reagisci", p.Text, func() { cw.reactFor = msg.ID }),
+		chip("m-reply:", "\uE97A", T("Rispondi"), p.Text, func() { cw.startReply(msg) }),
+		chip("m-react:", "", T("Reagisci"), p.Text, func() { cw.reactFor = msg.ID }),
 	}
 	if cw.u.be.CanForward(m) {
-		items = append(items, chip("m-fwd:", icForward, "Inoltra", p.Text, func() { cw.startForward(msg) }))
+		items = append(items, chip("m-fwd:", icForward, T("Inoltra"), p.Text, func() { cw.startForward(msg) }))
 	}
 	if canSave(m) {
-		items = append(items, chip("m-save:", "\uE74E", "Salva con nome…", p.Text, func() { cw.saveAttachment(msg) }))
+		items = append(items, chip("m-save:", "\uE74E", T("Salva con nome…"), p.Text, func() { cw.saveAttachment(msg) }))
 	}
 	if text := cleanEdited(msg.Text); strings.TrimSpace(text) != "" && m.Kind != KAudio && m.Kind != KSticker {
-		items = append(items, chip("m-copy:", icCopy, "Copia", p.Text, func() { cw.copyText = text }))
+		items = append(items, chip("m-copy:", icCopy, T("Copia"), p.Text, func() { cw.copyText = text }))
 	}
 	if CanEdit(m) {
-		items = append(items, chip("m-edit:", "\uE70F", "Modifica", p.Text, func() { cw.startEdit(msg) }))
+		items = append(items, chip("m-edit:", "\uE70F", T("Modifica"), p.Text, func() { cw.startEdit(msg) }))
 	}
-	items = append(items, chip("m-del:", "\uE74D", "Elimina", p.Danger, func() { cw.deleteFor = msg.ID }))
+	items = append(items, chip("m-del:", "\uE74D", T("Elimina"), p.Danger, func() { cw.deleteFor = msg.ID }))
 	return layout.Inset{Left: side, Right: side, Top: 4, Bottom: 2}.Layout(gtx, func(gtx C) D {
 		mc := op.Record(gtx.Ops)
 		g := gtx
@@ -370,14 +370,14 @@ func (cw *chatWin) deleteBar(gtx C, m *Message) D {
 		items = append(items, chip(cw.click("delall:"+m.ID, func() {
 			cw.u.be.DeleteForEveryone(msg)
 			cw.deleteFor = ""
-		}), "Elimina per tutti", p.Danger, p.Surface))
+		}), T("Elimina per tutti"), p.Danger, p.Surface))
 	}
 	items = append(items,
 		chip(cw.click("delme:"+m.ID, func() {
 			cw.u.be.DeleteForMe(msg)
 			cw.deleteFor = ""
-		}), "Elimina per me", p.Danger, p.Surface),
-		chip(cw.click("delno:"+m.ID, func() { cw.deleteFor = "" }), "Annulla", p.Muted, p.Surface),
+		}), T("Elimina per me"), p.Danger, p.Surface),
+		chip(cw.click("delno:"+m.ID, func() { cw.deleteFor = "" }), T("Annulla"), p.Muted, p.Surface),
 	)
 	return layout.Inset{Left: side, Right: side, Top: 4, Bottom: 2}.Layout(gtx, func(gtx C) D {
 		mc := op.Record(gtx.Ops)
@@ -487,9 +487,9 @@ func (cw *chatWin) callRow(gtx C, m *Message) D {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(icon(th, 12, p.Danger, icPhone).Layout),
 					layout.Rigid(layout.Spacer{Width: 8}.Layout),
-					layout.Rigid(lbl(th, 12.5, p.Text, m.Text+" · "+m.Time.Local().Format("15:04")).Layout),
+					layout.Rigid(lbl(th, 12.5, p.Text, trStored(m.Text)+" · "+m.Time.Local().Format("15:04")).Layout),
 					layout.Rigid(layout.Spacer{Width: 6}.Layout),
-					layout.Rigid(lbl(th, 11.5, p.Faint, "rispondi dal telefono").Layout),
+					layout.Rigid(lbl(th, 11.5, p.Faint, T("rispondi dal telefono")).Layout),
 				)
 			})
 		})
@@ -530,7 +530,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 
 	if m.Deleted { // eliminato da chi l'ha scritto, mostrato perché l'opzione è attiva
 		add(func(gtx C) D {
-			l := bold(lbl(th, 11, p.Danger, "Eliminato da chi l'ha scritto"))
+			l := bold(lbl(th, 11, p.Danger, T("Eliminato da chi l'ha scritto")))
 			l.Font.Style = font.Italic
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(icon(th, 10, p.Danger, "\uE74D").Layout),
@@ -542,7 +542,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 	}
 	if m.Extra.Forwarded {
 		add(func(gtx C) D {
-			l := lbl(th, 11, p.Faint, "Inoltrato")
+			l := lbl(th, 11, p.Faint, T("Inoltrato"))
 			l.Font.Style = font.Italic
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(icon(th, 10, p.Faint, icForward).Layout),
@@ -583,7 +583,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 		gap(4)
 	}
 	if m.Extra.ViewOnce {
-		add(lbl(th, 11, p.Faint, "① Visualizza una volta").Layout)
+		add(lbl(th, 11, p.Faint, T("① Visualizza una volta")).Layout)
 		gap(3)
 	}
 
@@ -604,7 +604,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 		add(func(gtx C) D { return cw.event(gtx, m) })
 	case KDeleted:
 		add(func(gtx C) D {
-			l := lbl(th, 13, p.Faint, "Messaggio eliminato")
+			l := lbl(th, 13, p.Faint, T("Messaggio eliminato"))
 			l.Font.Style = font.Italic
 			return l.Layout(gtx)
 		})
@@ -893,7 +893,7 @@ func (cw *chatWin) quote(gtx C, m *Message) D {
 	mc := op.Record(gtx.Ops)
 	d := layout.Inset{Left: 10, Right: 8, Top: 4, Bottom: 5}.Layout(gtx, func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(one(bold(lbl(th, 11.5, col, pick(m.QuoteSender, "Messaggio")))).Layout),
+			layout.Rigid(one(bold(lbl(th, 11.5, col, pick(m.QuoteSender, T("Messaggio"))))).Layout),
 			layout.Rigid(func(gtx C) D {
 				l := lbl(th, 12, p.Muted, m.QuoteText)
 				l.MaxLines = 2
@@ -1103,7 +1103,7 @@ func (cw *chatWin) sticker(gtx C, m *Message) D {
 			layout.Center.Layout(g, func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(lbl(th, 34, p.Text, "💟").Layout),
-					layout.Rigid(lbl(th, 11, p.Muted, "Sticker animato").Layout),
+					layout.Rigid(lbl(th, 11, p.Muted, T("Sticker animato")).Layout),
 				)
 			})
 		}
@@ -1238,7 +1238,7 @@ func (cw *chatWin) audio(gtx C, m *Message) D {
 				layout.Rigid(layout.Spacer{Height: 2}.Layout),
 				layout.Rigid(func(gtx C) D {
 					if st.Err != "" {
-						return lbl(th, 11, p.Danger, "Audio "+st.Err).Layout(gtx)
+						return lbl(th, 11, p.Danger, T("Audio ")+T(st.Err)).Layout(gtx)
 					}
 					col := p.Faint
 					if active {
@@ -1336,7 +1336,7 @@ func (cw *chatWin) document(gtx C, m *Message) D {
 		info = append(info, ext)
 	}
 	if m.Extra.Pages > 0 {
-		info = append(info, itoa(int(m.Extra.Pages))+" pagine")
+		info = append(info, itoa(int(m.Extra.Pages))+T(" pagine"))
 	}
 	if s := humanSize(m.Extra.Size); s != "" {
 		info = append(info, s)
@@ -1359,7 +1359,7 @@ func (cw *chatWin) document(gtx C, m *Message) D {
 			})
 		}),
 		layout.Rigid(func(gtx C) D {
-			return cw.chip(gtx, "m:"+m.ID, cw.openMedia(m), icDoc, pick(m.FileName, "Documento"), strings.Join(info, " · "))
+			return cw.chip(gtx, "m:"+m.ID, cw.openMedia(m), icDoc, pick(m.FileName, T("Documento")), strings.Join(info, " · "))
 		}),
 	)
 }
@@ -1400,7 +1400,7 @@ func (cw *chatWin) location(gtx C, m *Message) D {
 			}),
 			layout.Rigid(func(gtx C) D {
 				if m.Extra.Title == "" {
-					return one(bold(lbl(th, 13, p.Text, "📍 Posizione"))).Layout(gtx)
+					return one(bold(lbl(th, 13, p.Text, T("📍 Posizione")))).Layout(gtx)
 				}
 				return one(bold(lbl(th, 13, p.Text, "📍 "+m.Extra.Title))).Layout(gtx)
 			}),
@@ -1413,14 +1413,14 @@ func (cw *chatWin) location(gtx C, m *Message) D {
 				return l.Layout(gtx)
 			}),
 			layout.Rigid(func(gtx C) D {
-				return layout.Inset{Top: 2}.Layout(gtx, lbl(th, 12, p.Accent, "Apri in Google Maps").Layout)
+				return layout.Inset{Top: 2}.Layout(gtx, lbl(th, 12, p.Accent, T("Apri in Google Maps")).Layout)
 			}),
 		)
 	})
 }
 
 func (cw *chatWin) contact(gtx C, m *Message) D {
-	return cw.chip(gtx, "", nil, icContact, pick(m.Extra.Title, "Contatto"), strings.Join(m.Extra.Options, " · "))
+	return cw.chip(gtx, "", nil, icContact, pick(m.Extra.Title, T("Contatto")), strings.Join(m.Extra.Options, " · "))
 }
 
 func (cw *chatWin) poll(gtx C, m *Message) D {
@@ -1445,12 +1445,12 @@ func (cw *chatWin) poll(gtx C, m *Message) D {
 		return false
 	}
 	voters := len(m.Votes)
-	hint := "Scegli un'opzione"
+	hint := T("Scegli un'opzione")
 	switch {
 	case m.Extra.Max == 0:
-		hint = "Scegli una o più opzioni"
+		hint = T("Scegli una o più opzioni")
 	case m.Extra.Max > 1:
-		hint = "Scegli fino a " + strconv.Itoa(int(m.Extra.Max)) + " opzioni"
+		hint = T("Scegli fino a ") + strconv.Itoa(int(m.Extra.Max)) + T(" opzioni")
 	}
 	ch := []layout.FlexChild{
 		layout.Rigid(bold(lbl(th, 13.5, p.Text, m.Extra.Title)).Layout),
@@ -1508,13 +1508,13 @@ func (cw *chatWin) poll(gtx C, m *Message) D {
 		cw.pollOpen[msg.ID] = !cw.pollOpen[msg.ID]
 	})
 	ch = append(ch, layout.Rigid(func(gtx C) D {
-		t := "Nessun voto"
+		t := T("Nessun voto")
 		switch voters {
 		case 0:
 		case 1:
-			t = "1 voto"
+			t = T("1 voto")
 		default:
-			t = strconv.Itoa(voters) + " voti"
+			t = strconv.Itoa(voters) + T(" voti")
 		}
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(lbl(th, 11.5, p.Muted, t).Layout),
@@ -1522,9 +1522,9 @@ func (cw *chatWin) poll(gtx C, m *Message) D {
 				if voters == 0 {
 					return D{}
 				}
-				label := "Vedi voti"
+				label := T("Vedi voti")
 				if open {
-					label = "Nascondi"
+					label = T("Nascondi")
 				}
 				return layout.Inset{Left: 10}.Layout(gtx, func(gtx C) D {
 					return toggle.Layout(gtx, func(gtx C) D {
@@ -1543,7 +1543,7 @@ func (cw *chatWin) poll(gtx C, m *Message) D {
 					if x == o {
 						n := v.Name
 						if v.Voter == "me" {
-							n = "Tu"
+							n = T("Tu")
 						} else if n == "" {
 							n = strings.TrimSuffix(v.Voter, "@s.whatsapp.net")
 						}
@@ -1617,7 +1617,7 @@ func (cw *chatWin) vote(m *Message, option string) {
 		next = []string{option}
 	case !has:
 		if m.Extra.Max > 1 && len(mine) >= int(m.Extra.Max) {
-			cw.showNotice("Puoi scegliere al massimo " + strconv.Itoa(int(m.Extra.Max)) + " opzioni")
+			cw.showNotice(T("Puoi scegliere al massimo ") + strconv.Itoa(int(m.Extra.Max)) + T(" opzioni"))
 			return
 		}
 		next = append(mine, option)
@@ -1634,7 +1634,7 @@ func (cw *chatWin) vote(m *Message, option string) {
 	msg, be := *m, cw.u.be
 	safeGo("voto sondaggio", func() {
 		if err := be.VotePoll(&msg, ordered); err != nil {
-			cw.showNotice("Voto non inviato: " + err.Error())
+			cw.showNotice(T("Voto non inviato: ") + T(err.Error()))
 		}
 	})
 }
@@ -1642,7 +1642,7 @@ func (cw *chatWin) vote(m *Message, option string) {
 func (cw *chatWin) event(gtx C, m *Message) D {
 	th, p := cw.th, cw.pal
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(bold(lbl(th, 13.5, p.Text, "📅 "+pick(m.Extra.Title, "Evento"))).Layout),
+		layout.Rigid(bold(lbl(th, 13.5, p.Text, "📅 "+pick(m.Extra.Title, T("Evento")))).Layout),
 		layout.Rigid(func(gtx C) D {
 			if m.Text == "" {
 				return D{}

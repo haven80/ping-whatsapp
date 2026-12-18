@@ -117,11 +117,11 @@ func (cw *chatWin) updateMention() {
 		loading, errText := cw.u.be.MembersStatus(cw.jid)
 		switch {
 		case errText != "":
-			ms.note = errText
+			ms.note = T(errText)
 		case loading:
-			ms.note = "Caricamento partecipanti…"
+			ms.note = T("Caricamento partecipanti…")
 		default:
-			ms.note = "Nessun partecipante trovato"
+			ms.note = T("Nessun partecipante trovato")
 		}
 		ms.active, ms.start, ms.items = true, at, nil
 		return
@@ -205,7 +205,7 @@ func (cw *chatWin) mentionPopup(gtx C) D {
 							if !m.Admin {
 								return D{}
 							}
-							return lbl(th, 10.5, p.Faint, "amministratore").Layout(gtx)
+							return lbl(th, 10.5, p.Faint, T("amministratore")).Layout(gtx)
 						}),
 					)
 				})

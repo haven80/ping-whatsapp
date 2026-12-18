@@ -130,7 +130,7 @@ func parseContent(m *waE2E.Message) (p parsed) {
 			p.QuoteSender = ci.GetParticipant()
 			p.QuoteText = previewOf(qp.Kind, qp.Text, qp.FileName)
 			if p.QuoteText == "" {
-				p.QuoteText = "Messaggio"
+				p.QuoteText = T("Messaggio")
 			}
 		}
 	}
@@ -163,9 +163,9 @@ func parseContent(m *waE2E.Message) (p parsed) {
 		p.Extra.Seconds = a.GetSeconds()
 		p.Extra.Wave = a.GetWaveform()
 		if a.GetPTT() {
-			p.Text = "Messaggio vocale"
+			p.Text = T("Messaggio vocale")
 		} else {
-			p.Text = "Audio"
+			p.Text = T("Audio")
 		}
 	case m.DocumentMessage != nil:
 		d := m.GetDocumentMessage()
@@ -186,7 +186,7 @@ func parseContent(m *waE2E.Message) (p parsed) {
 	case m.LiveLocationMessage != nil:
 		l := m.GetLiveLocationMessage()
 		p.Kind, p.Thumb = KLocation, l.GetJPEGThumbnail()
-		p.Extra.Title = "Posizione in tempo reale"
+		p.Extra.Title = T("Posizione in tempo reale")
 		p.Extra.URL = fmt.Sprintf("https://www.google.com/maps?q=%f,%f", l.GetDegreesLatitude(), l.GetDegreesLongitude())
 		p.Text = l.GetCaption()
 	case m.ContactMessage != nil:
@@ -201,7 +201,7 @@ func parseContent(m *waE2E.Message) (p parsed) {
 		for _, c := range ca.GetContacts() {
 			names = append(names, c.GetDisplayName())
 		}
-		p.Extra.Title = fmt.Sprintf("%d contatti", len(names))
+		p.Extra.Title = fmt.Sprintf(T("%d contatti"), len(names))
 		p.Extra.Options = names
 	case m.PollCreationMessage != nil || m.PollCreationMessageV2 != nil || m.PollCreationMessageV3 != nil:
 		pc := m.GetPollCreationMessage()
@@ -223,12 +223,12 @@ func parseContent(m *waE2E.Message) (p parsed) {
 		p.Extra.Title = ev.GetName()
 		p.Extra.Desc = ev.GetDescription()
 		if ev.GetStartTime() > 0 {
-			p.Text = "Inizio: " + formatUnix(ev.GetStartTime())
+			p.Text = T("Inizio: ") + formatUnix(ev.GetStartTime())
 		}
 	case m.GroupInviteMessage != nil:
 		g := m.GetGroupInviteMessage()
 		p.Kind, p.Thumb = KText, g.GetJPEGThumbnail()
-		p.Text = "Invito al gruppo «" + g.GetGroupName() + "»"
+		p.Text = T("Invito al gruppo «") + g.GetGroupName() + "»"
 		if c := g.GetCaption(); c != "" {
 			p.Text += "\n" + c
 		}
@@ -250,12 +250,12 @@ func parseContent(m *waE2E.Message) (p parsed) {
 	case m.TemplateButtonReplyMessage != nil:
 		p.Kind, p.Text = KText, m.GetTemplateButtonReplyMessage().GetSelectedDisplayText()
 	case m.OrderMessage != nil:
-		p.Kind, p.Text = KText, "🛒 Ordine: "+m.GetOrderMessage().GetOrderTitle()
+		p.Kind, p.Text = KText, T("🛒 Ordine: ")+m.GetOrderMessage().GetOrderTitle()
 	case m.ProductMessage != nil:
 		pr := m.GetProductMessage().GetProduct()
 		p.Kind, p.Text = KText, "🛍 "+pr.GetTitle()+"\n"+pr.GetDescription()
 	case m.RequestPaymentMessage != nil || m.SendPaymentMessage != nil:
-		p.Kind, p.Text = KText, "💳 Pagamento (aprilo sul telefono)"
+		p.Kind, p.Text = KText, T("💳 Pagamento (aprilo sul telefono)")
 	}
 	if p.Kind == KText && p.Extra.URL == "" {
 		if u := firstURL(p.Text); u != "" {
@@ -285,27 +285,27 @@ func humanSize(n uint64) string {
 func previewOf(kind, text, fileName string) string {
 	switch kind {
 	case KImage:
-		return "📷 " + pick(text, "Foto")
+		return "📷 " + pick(text, T("Foto"))
 	case KVideo:
-		return "🎥 " + pick(text, "Video")
+		return "🎥 " + pick(text, T("Video"))
 	case KAudio:
-		return "🎤 " + pick(text, "Audio")
+		return "🎤 " + pick(trStored(text), T("Audio"))
 	case KDoc:
-		return "📄 " + pick(fileName, "Documento")
+		return "📄 " + pick(fileName, T("Documento"))
 	case KSticker:
-		return "💟 Sticker"
+		return T("💟 Sticker")
 	case KLocation:
-		return "📍 Posizione"
+		return T("📍 Posizione")
 	case KContact:
-		return "👤 Contatto"
+		return T("👤 Contatto")
 	case KPoll:
-		return "📊 Sondaggio"
+		return T("📊 Sondaggio")
 	case KEvent:
-		return "📅 Evento"
+		return T("📅 Evento")
 	case KCall:
-		return "📞 " + text
+		return "📞 " + trStored(text)
 	case KDeleted:
-		return "Messaggio eliminato"
+		return T("Messaggio eliminato")
 	}
 	return text
 }
@@ -334,7 +334,7 @@ func convertSmileys(s string) string {
 
 func formatUnix(s int64) string {
 	t := time.Unix(s, 0).Local()
-	return dayLabel(t) + " alle " + t.Format("15:04")
+	return dayLabel(t) + T(" alle ") + t.Format("15:04")
 }
 
 // previewMsg: come previewOf, ma riconosce GIF e sticker animati.

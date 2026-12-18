@@ -80,11 +80,11 @@ func (cw *chatWin) forwardView(gtx C) D {
 			}
 			switch {
 			case failed == n:
-				cw.showNotice("Inoltro non riuscito: contenuto non disponibile")
+				cw.showNotice(T("Inoltro non riuscito: contenuto non disponibile"))
 			case n == 1:
-				cw.notify("Messaggio inoltrato", true)
+				cw.notify(T("Messaggio inoltrato"), true)
 			default:
-				cw.notify("Inoltrato a "+strconv.Itoa(n-failed)+" chat", true)
+				cw.notify(T("Inoltrato a ")+strconv.Itoa(n-failed)+T(" chat"), true)
 			}
 		})
 		return D{}
@@ -130,7 +130,7 @@ func (cw *chatWin) forwardView(gtx C) D {
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 14, Right: 14, Top: 12, Bottom: 6}.Layout(gtx, func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(bold(lbl(th, 14, p.Text, "Inoltra a…")).Layout),
+					layout.Rigid(bold(lbl(th, 14, p.Text, T("Inoltra a…"))).Layout),
 					layout.Rigid(layout.Spacer{Height: 4}.Layout),
 					layout.Rigid(func(gtx C) D {
 						t := strings.Join(strings.Fields(previewMsg(fp.msg)), " ")
@@ -151,7 +151,7 @@ func (cw *chatWin) forwardView(gtx C) D {
 						layout.Rigid(icon(th, 12, p.Faint, icSearch).Layout),
 						layout.Rigid(layout.Spacer{Width: 8}.Layout),
 						layout.Flexed(1, func(gtx C) D {
-							e := material.Editor(th, &fp.search, "Cerca chat o contatto")
+							e := material.Editor(th, &fp.search, T("Cerca chat o contatto"))
 							e.TextSize = unit.Sp(13)
 							e.Color, e.HintColor = p.Text, p.Faint
 							return e.Layout(gtx)
@@ -207,16 +207,16 @@ func (cw *chatWin) forwardView(gtx C) D {
 			d := layout.Inset{Left: 12, Right: 12, Top: 10, Bottom: 10}.Layout(gtx, func(gtx C) D {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						hint := "Scegli fino a " + strconv.Itoa(maxForwardChats) + " chat"
+						hint := T("Scegli fino a ") + strconv.Itoa(maxForwardChats) + T(" chat")
 						if len(fp.sel) > 0 {
-							hint = strconv.Itoa(len(fp.sel)) + " di " + strconv.Itoa(maxForwardChats) + " scelte"
+							hint = strconv.Itoa(len(fp.sel)) + T(" di ") + strconv.Itoa(maxForwardChats) + T(" scelte")
 						}
 						return lbl(th, 12, p.Muted, hint).Layout(gtx)
 					}),
 					layout.Rigid(func(gtx C) D {
 						return fp.cancel.Layout(gtx, func(gtx C) D {
 							pointer.CursorPointer.Add(gtx.Ops)
-							return rounded(gtx, p.Field, 10, 14, 8, bold(lbl(th, 12.5, p.Muted, "Annulla")).Layout)
+							return rounded(gtx, p.Field, 10, 14, 8, bold(lbl(th, 12.5, p.Muted, T("Annulla"))).Layout)
 						})
 					}),
 					layout.Rigid(layout.Spacer{Width: 8}.Layout),
@@ -227,7 +227,7 @@ func (cw *chatWin) forwardView(gtx C) D {
 								pointer.CursorPointer.Add(gtx.Ops)
 								bg, fg = p.Accent, p.AccentTxt
 							}
-							return rounded(gtx, bg, 10, 14, 8, bold(lbl(th, 12.5, fg, "Inoltra")).Layout)
+							return rounded(gtx, bg, 10, 14, 8, bold(lbl(th, 12.5, fg, T("Inoltra"))).Layout)
 						})
 					}),
 				)

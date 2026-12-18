@@ -107,19 +107,19 @@ func (b *Backend) fetchProfile(jid string) {
 	}()
 	if b.cli == nil { // modalità dimostrativa
 		if p.IsGroup {
-			p.Topic, p.Count, p.Created = "Partita ogni giovedì alle 21 al campo di via Roma. Portate la pettorina!", 12, time.Now().AddDate(-2, -3, 0)
+			p.Topic, p.Count, p.Created = T("Partita ogni giovedì alle 21 al campo di via Roma. Portate la pettorina!"), 12, time.Now().AddDate(-2, -3, 0)
 		} else {
-			p.About = "Disponibile 🙂"
+			p.About = T("Disponibile 🙂")
 		}
 		return
 	}
 	if !b.cli.IsLoggedIn() {
-		p.Err = "non collegato"
+		p.Err = T("non collegato")
 		return
 	}
 	j, err := types.ParseJID(jid)
 	if err != nil {
-		p.Err = "indirizzo non valido"
+		p.Err = T("indirizzo non valido")
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -129,7 +129,7 @@ func (b *Backend) fetchProfile(jid string) {
 			p.Name = pick(info.Name, p.Name)
 			p.Topic, p.Created, p.Count = info.Topic, info.GroupCreated, len(info.Participants)
 		} else {
-			p.Err = "dettagli del gruppo non disponibili"
+			p.Err = T("dettagli del gruppo non disponibili")
 		}
 		b.GroupMembers(jid) // aggiorna anche l'elenco dei partecipanti
 	} else {

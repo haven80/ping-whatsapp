@@ -90,8 +90,8 @@ func (cw *chatWin) attachStrip(gtx C) D {
 	d := layout.Inset{Left: 12, Right: 12, Top: 8, Bottom: 2}.Layout(gtx, func(gtx C) D {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return layout.Flex{}.Layout(gtx,
-			chip(&cw.attFile, icAttach, "File o foto"),
-			chip(&cw.attPoll, icList, "Sondaggio"),
+			chip(&cw.attFile, icAttach, T("File o foto")),
+			chip(&cw.attPoll, icList, T("Sondaggio")),
 		)
 	})
 	call := m.Stop()
@@ -165,17 +165,17 @@ func (cw *chatWin) pollView(gtx C) D {
 	}
 	var items []layout.Widget
 	items = append(items,
-		func(gtx C) D { return bold(lbl(th, 14, p.Text, "Nuovo sondaggio")).Layout(gtx) },
+		func(gtx C) D { return bold(lbl(th, 14, p.Text, T("Nuovo sondaggio"))).Layout(gtx) },
 		func(gtx C) D { return layout.Spacer{Height: 10}.Layout(gtx) },
-		field(&d.question, "Fai una domanda", 14),
+		field(&d.question, T("Fai una domanda"), 14),
 		func(gtx C) D {
-			return layout.Inset{Top: 14, Bottom: 6}.Layout(gtx, bold(lbl(th, 11.5, p.Accent, "OPZIONI")).Layout)
+			return layout.Inset{Top: 14, Bottom: 6}.Layout(gtx, bold(lbl(th, 11.5, p.Accent, T("OPZIONI"))).Layout)
 		},
 	)
 	for i, e := range d.options {
 		e, i := e, i
 		items = append(items, func(gtx C) D {
-			return layout.Inset{Bottom: 6}.Layout(gtx, field(e, "Opzione "+strconv.Itoa(i+1), 13))
+			return layout.Inset{Bottom: 6}.Layout(gtx, field(e, T("Opzione ")+strconv.Itoa(i+1), 13))
 		})
 	}
 	items = append(items, func(gtx C) D {
@@ -185,8 +185,8 @@ func (cw *chatWin) pollView(gtx C) D {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(lbl(th, 13, p.Text, "Più risposte consentite").Layout),
-							layout.Rigid(lbl(th, 11.5, p.Faint, "Ognuno può scegliere più opzioni").Layout),
+							layout.Rigid(lbl(th, 13, p.Text, T("Più risposte consentite")).Layout),
+							layout.Rigid(lbl(th, 11.5, p.Faint, T("Ognuno può scegliere più opzioni")).Layout),
 						)
 					}),
 					layout.Rigid(func(gtx C) D { return switchWidget(gtx, p, d.multi) }),
@@ -208,16 +208,16 @@ func (cw *chatWin) pollView(gtx C) D {
 			dd := layout.Inset{Left: 12, Right: 12, Top: 10, Bottom: 10}.Layout(gtx, func(gtx C) D {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Flexed(1, func(gtx C) D {
-						t := strconv.Itoa(len(opts)) + " opzioni"
+						t := strconv.Itoa(len(opts)) + T(" opzioni")
 						if !ready {
-							t = "Servono una domanda e almeno 2 opzioni"
+							t = T("Servono una domanda e almeno 2 opzioni")
 						}
 						return lbl(th, 12, p.Muted, t).Layout(gtx)
 					}),
 					layout.Rigid(func(gtx C) D {
 						return d.cancel.Layout(gtx, func(gtx C) D {
 							pointer.CursorPointer.Add(gtx.Ops)
-							return rounded(gtx, p.Field, 10, 14, 8, bold(lbl(th, 12.5, p.Muted, "Annulla")).Layout)
+							return rounded(gtx, p.Field, 10, 14, 8, bold(lbl(th, 12.5, p.Muted, T("Annulla"))).Layout)
 						})
 					}),
 					layout.Rigid(layout.Spacer{Width: 8}.Layout),
@@ -228,7 +228,7 @@ func (cw *chatWin) pollView(gtx C) D {
 								pointer.CursorPointer.Add(gtx.Ops)
 								bg, fg = p.Accent, p.AccentTxt
 							}
-							return rounded(gtx, bg, 10, 14, 8, bold(lbl(th, 12.5, fg, "Invia")).Layout)
+							return rounded(gtx, bg, 10, 14, 8, bold(lbl(th, 12.5, fg, T("Invia"))).Layout)
 						})
 					}),
 				)

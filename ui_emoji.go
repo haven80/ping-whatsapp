@@ -136,18 +136,22 @@ func (cw *chatWin) emojiPanel(gtx C) D {
 	fillRect(gtx, p.Surface, image.Rectangle{Max: gtx.Constraints.Max})
 	shadowAbove(gtx, p, gtx.Constraints.Max)
 
+	tabS := 0 // lato dei pulsanti delle categorie: si stringono nelle finestre strette
 	tabBtn := func(cl *widget.Clickable, glyph string, active bool) layout.FlexChild {
 		return layout.Rigid(func(gtx C) D {
 			return cl.Layout(gtx, func(gtx C) D {
 				pointer.CursorPointer.Add(gtx.Ops)
 				s := dp(gtx, 32)
+				if tabS > 0 {
+					s = tabS
+				}
 				r := image.Rectangle{Max: image.Pt(s, s)}
 				if active || cl.Hovered() {
 					fillRRect(gtx, p.Hover, r, dp(gtx, 8))
 				}
 				g := gtx
 				g.Constraints = layout.Exact(r.Max)
-				layout.Center.Layout(g, lbl(th, 16, p.Text, glyph).Layout)
+				layout.Center.Layout(g, lbl(th, min(16, float32(s)/gtx.Metric.PxPerDp/2), p.Text, glyph).Layout)
 				if active {
 					fillRRect(gtx, p.Accent, image.Rect(dp(gtx, 10), s-dp(gtx, 2), s-dp(gtx, 10), s), dp(gtx, 1))
 				}
@@ -158,18 +162,23 @@ func (cw *chatWin) emojiPanel(gtx C) D {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 8, Right: 8, Top: 6, Bottom: 2}.Layout(gtx, func(gtx C) D {
+				text := 0
+				if cw.reactPick == nil {
+					text = dp(gtx, 130) // Sticker e GIF
+				}
+				tabS = min(dp(gtx, 32), max(dp(gtx, 24), (gtx.Constraints.Max.X-text)/(len(emojiCats)+1)))
 				tabs := []layout.FlexChild{tabBtn(&ep.recentT, "🕘", ep.tab == tabRecent)}
 				for i, c := range emojiCats {
 					tabs = append(tabs, tabBtn(&ep.tabs[i], c.emojis[0], ep.tab == i))
 				}
 				if cw.reactPick == nil {
 					tabs = append(tabs, layout.Flexed(1, func(gtx C) D { return D{Size: image.Pt(gtx.Constraints.Min.X, 0)} }),
-						cw.textTab(&ep.stickerT, "Sticker", ep.tab == tabSticker),
+						cw.textTab(&ep.stickerT, T("Sticker"), ep.tab == tabSticker),
 						cw.textTab(&ep.gifT, "GIF", ep.tab == tabGIF))
 				} else {
 					tabs = append(tabs, layout.Flexed(1, func(gtx C) D { return D{Size: image.Pt(gtx.Constraints.Min.X, 0)} }),
 						layout.Rigid(func(gtx C) D {
-							return layout.Inset{Top: 8, Right: 4}.Layout(gtx, lbl(th, 11.5, p.Accent, "Scegli la reazione").Layout)
+							return layout.Inset{Top: 8, Right: 4}.Layout(gtx, lbl(th, 11.5, p.Accent, T("Scegli la reazione")).Layout)
 						}))
 				}
 				return layout.Flex{}.Layout(gtx, tabs...)
@@ -180,7 +189,7 @@ func (cw *chatWin) emojiPanel(gtx C) D {
 				return cw.mediaGrid(gtx)
 			}
 			if len(items) == 0 {
-				return layout.Center.Layout(gtx, lbl(th, 12, p.Faint, "Le emoji che usi compariranno qui").Layout)
+				return layout.Center.Layout(gtx, lbl(th, 12, p.Faint, T("Le emoji che usi compariranno qui")).Layout)
 			}
 			cell := dp(gtx, 36)
 			pad := dp(gtx, 8)
@@ -226,7 +235,7 @@ func (cw *chatWin) textTab(cl *widget.Clickable, label string, active bool) layo
 			if active {
 				c = p.Text
 			}
-			d := layout.Inset{Left: 10, Right: 10, Top: 7, Bottom: 8}.Layout(gtx, bold(lbl(th, 12, c, label)).Layout)
+			d := layout.Inset{Left: 10, Right: 10, Top: 7, Bottom: 8}.Layout(gtx, one(bold(lbl(th, 12, c, label))).Layout)
 			call := mc.Stop()
 			if active || cl.Hovered() {
 				fillRRect(gtx, p.Hover, image.Rectangle{Max: d.Size}, dp(gtx, 8))
@@ -279,17 +288,17 @@ func (cw *chatWin) mediaGrid(gtx C) D {
 		cw.reply = nil
 		go func() {
 			if isGIF {
-				path := PickFile(owner, "Scegli una GIF", "GIF e video brevi|*.gif;*.mp4|Tutti i file|*.*")
+				path := PickFile(owner, T("Scegli una GIF"), T("GIF e video brevi|*.gif;*.mp4|Tutti i file|*.*"))
 				if path != "" {
 					if err := be.SendGIFFile(jid, path, reply); err != nil {
-						cw.showNotice("GIF non inviata: " + err.Error())
+						cw.showNotice(T("GIF non inviata: ") + T(err.Error()))
 					}
 				}
 			} else {
-				path := PickFile(owner, "Crea uno sticker da un'immagine", "Immagini|*.png;*.jpg;*.jpeg;*.webp;*.gif|Tutti i file|*.*")
+				path := PickFile(owner, T("Crea uno sticker da un'immagine"), T("Immagini|*.png;*.jpg;*.jpeg;*.webp;*.gif|Tutti i file|*.*"))
 				if path != "" {
 					if err := be.SendStickerFile(jid, path, reply); err != nil {
-						cw.showNotice("Sticker non creato: " + err.Error())
+						cw.showNotice(T("Sticker non creato: ") + T(err.Error()))
 					}
 				}
 			}
@@ -313,16 +322,16 @@ func (cw *chatWin) mediaGrid(gtx C) D {
 	header := func(gtx C) D {
 		return layout.Inset{Left: 10, Right: 10, Top: 4, Bottom: 6}.Layout(gtx, func(gtx C) D {
 			if key == "" {
-				return lbl(th, 11.5, p.Faint, "Per cercare GIF e sticker online, inserisci la chiave KLIPY gratuita in Opzioni.").Layout(gtx)
+				return lbl(th, 11.5, p.Faint, T("Per cercare GIF e sticker online, inserisci la chiave KLIPY gratuita in Opzioni.")).Layout(gtx)
 			}
 			return rounded(gtx, p.Field, 8, 10, 6, func(gtx C) D {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(icon(th, 11, p.Faint, icSearch).Layout),
 					layout.Rigid(layout.Spacer{Width: 8}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						hint := "Cerca sticker"
+						hint := T("Cerca sticker")
 						if isGIF {
-							hint = "Cerca GIF"
+							hint = T("Cerca GIF")
 						}
 						e := material.Editor(th, &ep.search, hint)
 						e.TextSize = 12.5
@@ -334,7 +343,7 @@ func (cw *chatWin) mediaGrid(gtx C) D {
 						case loading:
 							return lbl(th, 11, p.Faint, "…").Layout(gtx)
 						case onlineErr != "":
-							return lbl(th, 11, p.Faint, onlineErr).Layout(gtx)
+							return lbl(th, 11, p.Faint, T(onlineErr)).Layout(gtx)
 						}
 						return lbl(th, 10, p.Faint, "KLIPY").Layout(gtx)
 					}),
@@ -362,9 +371,9 @@ func (cw *chatWin) mediaGrid(gtx C) D {
 					g.Constraints = layout.Exact(image.Pt(cellW, cellH))
 					switch {
 					case i == 0:
-						label := "＋ Crea sticker\nda immagine"
+						label := T("＋ Crea sticker\nda immagine")
 						if isGIF {
-							label = "＋ GIF dal PC"
+							label = T("＋ GIF dal PC")
 						}
 						ep.addBtn.Layout(g, func(gtx C) D {
 							pointer.CursorPointer.Add(gtx.Ops)
@@ -413,7 +422,7 @@ func (cw *chatWin) mediaGrid(gtx C) D {
 							cw.reply, ep.open = nil, false
 							go func() {
 								if err := be.SendOnline(jid, it, !isGIF, reply); err != nil {
-									cw.showNotice("Invio non riuscito: " + err.Error())
+									cw.showNotice(T("Invio non riuscito: ") + T(err.Error()))
 								}
 							}()
 						})

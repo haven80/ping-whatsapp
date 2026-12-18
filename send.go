@@ -64,7 +64,7 @@ func (b *Backend) applyQuote(m *Message, reply *Message) {
 	}
 	switch {
 	case reply.FromMe:
-		m.QuoteSender = "Tu"
+		m.QuoteSender = T("Tu")
 	case reply.SenderName != "":
 		m.QuoteSender = reply.SenderName
 	default:

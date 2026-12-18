@@ -40,6 +40,7 @@ type Settings struct {
 	Single       bool     `json:"single_window"` // chat e lista nella stessa finestra
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
+	Lang         string   `json:"lang"`          // "" = lingua del sistema, "it", "en"
 	Wallpaper    string   `json:"wallpaper"`     // sfondo delle chat (vedi ui_wallpaper.go), "" = del tema
 	Pattern      string   `json:"pattern"`       // disegno sullo sfondo: "" disegnini, "dots" puntini, "none"
 	NoBand       bool     `json:"no_band"`       // niente fascia sfumata in cima alla finestra principale
@@ -142,6 +143,9 @@ func NewUI(be *Backend, dir string) *UI {
 		u.settings.Theme = t
 		u.setMu.Unlock()
 	}
+	if l := os.Getenv("PING_LANG"); l != "" { // per le prove
+		u.settings.Lang = l
+	}
 	if j := os.Getenv("PING_SET"); j != "" { // per le prove: impostazioni in JSON
 		u.setMu.Lock()
 		json.Unmarshal([]byte(j), &u.settings)
@@ -211,9 +215,9 @@ func (u *UI) invalidateAll() {
 	case 0:
 		SetTrayTip("Ping")
 	case 1:
-		SetTrayTip("Ping · 1 chat da leggere")
+		SetTrayTip(T("Ping · 1 chat da leggere"))
 	default:
-		SetTrayTip("Ping · " + strconv.Itoa(n) + " chat da leggere")
+		SetTrayTip(T("Ping · ") + strconv.Itoa(n) + T(" chat da leggere"))
 	}
 }
 
@@ -512,7 +516,7 @@ func (m *mainWin) run() {
 				m.closed.Store(true)
 				if !m.toldTray {
 					m.toldTray = true
-					Notify("Ping è ancora attivo", "Lo trovi nell'area di notifica. Per chiuderlo: clic sull'icona › Esci.")
+					Notify(T("Ping è ancora attivo"), T("Lo trovi nell'area di notifica. Per chiuderlo: clic sull'icona › Esci."))
 				}
 			} else if trayAvailable() {
 				e.Abort()
@@ -522,7 +526,7 @@ func (m *mainWin) run() {
 				go HideHWND(h)
 				if !m.toldTray {
 					m.toldTray = true
-					Notify("Ping è ancora attivo", "Lo trovi nell'area di notifica. Per chiuderlo: clic destro sull'icona › Esci.")
+					Notify(T("Ping è ancora attivo"), T("Lo trovi nell'area di notifica. Per chiuderlo: clic destro sull'icona › Esci."))
 				}
 			}
 		case app.ConfigEvent:
@@ -568,11 +572,11 @@ func (m *mainWin) layout(gtx C) D {
 	st, qr, errText := m.u.be.State()
 	switch st {
 	case StateStarting:
-		return m.centerMsg(gtx, "Avvio…", true)
+		return m.centerMsg(gtx, T("Avvio…"), true)
 	case StateQR, StateQRExpired:
 		return m.loginView(gtx, qr, st == StateQRExpired)
 	case StateError:
-		return m.centerMsg(gtx, "Errore: "+errText, false)
+		return m.centerMsg(gtx, T("Errore: ")+T(errText), false)
 	}
 	// l'ingranaggio cambia la vista: va letto PRIMA di decidere cosa disegnare,
 	// altrimenti il cambio si vedrebbe solo al prossimo movimento del mouse
@@ -582,7 +586,7 @@ func (m *mainWin) layout(gtx C) D {
 	}
 	cs, _ := m.u.be.Snapshot()
 	if st == StateSyncing && len(cs) == 0 {
-		return m.centerMsg(gtx, "Sincronizzazione delle chat…", true)
+		return m.centerMsg(gtx, T("Sincronizzazione delle chat…"), true)
 	}
 	if m.single && gtx.Constraints.Max.X >= dp(gtx, 620) {
 		return m.splitView(gtx, st)
@@ -653,7 +657,7 @@ func (m *mainWin) loginView(gtx C, qr string, expired bool) D {
 		return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx C) D { return logo(gtx, th, p, 46) }),
 			layout.Rigid(layout.Spacer{Height: 12}.Layout),
-			layout.Rigid(bold(lbl(th, 18, p.Text, "Collega WhatsApp")).Layout),
+			layout.Rigid(bold(lbl(th, 18, p.Text, T("Collega WhatsApp"))).Layout),
 			layout.Rigid(layout.Spacer{Height: 18}.Layout),
 			layout.Rigid(func(gtx C) D {
 				sz := dp(gtx, 210)
@@ -675,7 +679,7 @@ func (m *mainWin) loginView(gtx C, qr string, expired bool) D {
 					layout.Center.Layout(g, func(gtx C) D {
 						return m.btnRetry.Layout(gtx, func(gtx C) D {
 							pointer.CursorPointer.Add(gtx.Ops)
-							return rounded(gtx, p.Accent, 10, 16, 9, bold(lbl(th, 13, p.AccentTxt, "Nuovo codice")).Layout)
+							return rounded(gtx, p.Accent, 10, 16, 9, bold(lbl(th, 13, p.AccentTxt, T("Nuovo codice"))).Layout)
 						})
 					})
 				}
@@ -685,12 +689,12 @@ func (m *mainWin) loginView(gtx C, qr string, expired bool) D {
 			layout.Rigid(func(gtx C) D {
 				gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, dp(gtx, 250))
 				steps := []string{
-					"1.  Apri WhatsApp sul telefono",
-					"2.  Impostazioni › Dispositivi collegati",
-					"3.  Collega un dispositivo e inquadra il codice",
+					T("1.  Apri WhatsApp sul telefono"),
+					T("2.  Impostazioni › Dispositivi collegati"),
+					T("3.  Collega un dispositivo e inquadra il codice"),
 				}
 				if expired {
-					steps = []string{"Il codice è scaduto. Generane uno nuovo."}
+					steps = []string{T("Il codice è scaduto. Generane uno nuovo.")}
 				}
 				var ch []layout.FlexChild
 				for _, s := range steps {
@@ -747,7 +751,7 @@ func (m *mainWin) emptyChat(gtx C) D {
 			layout.Rigid(layout.Spacer{Height: 14}.Layout),
 			layout.Rigid(bold(lbl(th, 15, p.Text, "Ping")).Layout),
 			layout.Rigid(layout.Spacer{Height: 4}.Layout),
-			layout.Rigid(lbl(th, 12.5, p.Muted, "Scegli una chat dall'elenco").Layout),
+			layout.Rigid(lbl(th, 12.5, p.Muted, T("Scegli una chat dall'elenco")).Layout),
 		)
 	})
 }
@@ -811,7 +815,7 @@ func (m *mainWin) header(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(one(bold(lbl(th, 15, p.Text, meName))).Layout),
 					layout.Rigid(layout.Spacer{Height: 2}.Layout),
-					layout.Rigid(one(lbl(th, 12, p.Online, "● Disponibile")).Layout),
+					layout.Rigid(one(lbl(th, 12, p.Online, T("● Disponibile"))).Layout),
 				)
 			}),
 			layout.Rigid(func(gtx C) D {
@@ -849,7 +853,7 @@ func (m *mainWin) searchBar(gtx C) D {
 					layout.Rigid(icon(th, 12, p.Faint, icSearch).Layout),
 					layout.Rigid(layout.Spacer{Width: 8}.Layout),
 					layout.Flexed(1, func(gtx C) D {
-						e := material.Editor(th, &m.search, "Cerca")
+						e := material.Editor(th, &m.search, T("Cerca"))
 						e.TextSize = unit.Sp(13)
 						e.Color = p.Text
 						e.HintColor = p.Faint
@@ -903,7 +907,7 @@ func (m *mainWin) tabs(gtx C) D {
 		})
 	}
 	m2 := op.Record(gtx.Ops)
-	d := layout.Flex{}.Layout(gtx, tab(&m.tabChats, "Chat", m.tab == 0), tab(&m.tabBook, "Rubrica", m.tab == 1))
+	d := layout.Flex{}.Layout(gtx, tab(&m.tabChats, T("Chat"), m.tab == 0), tab(&m.tabBook, T("Rubrica"), m.tab == 1))
 	call := m2.Stop()
 	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
 	fillRect(gtx, p.Divider, image.Rect(0, d.Size.Y-1, d.Size.X, d.Size.Y))
@@ -972,11 +976,11 @@ func (m *mainWin) contactList(gtx C) D {
 		m.showArch = !m.showArch
 	}
 	if len(items) == 0 {
-		msg := "Nessuna chat"
+		msg := T("Nessuna chat")
 		if m.search.Text() != "" {
-			msg = "Nessun risultato"
+			msg = T("Nessun risultato")
 		} else if m.tab == 1 {
-			msg = "Rubrica vuota (si riempie dopo la sincronizzazione)"
+			msg = T("Rubrica vuota (si riempie dopo la sincronizzazione)")
 		}
 		return layout.Center.Layout(gtx, lbl(th, 12.5, p.Faint, msg).Layout)
 	}
@@ -998,7 +1002,7 @@ func (m *mainWin) contactList(gtx C) D {
 		c, _ := m.u.be.ChatByJID(m.menuFor)
 		if m.menuPin.Clicked(gtx) {
 			if err := m.u.be.SetPin(c.JID, c.Pinned == 0); err != nil {
-				m.menuErr = err.Error()
+				m.menuErr = T(err.Error())
 			} else {
 				m.menuFor, m.menuErr = "", ""
 				m.list.Position = layout.Position{} // la chat fissata va in cima: si torna su
@@ -1116,8 +1120,8 @@ func (m *mainWin) updateBanner(gtx C) D {
 					return rounded(gtx, p.Mine, 10, 12, 8, func(gtx C) D {
 						gtx.Constraints.Min.X = gtx.Constraints.Max.X
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(one(bold(lbl(th, 12.5, p.Text, "È disponibile Ping "+upd.Tag))).Layout),
-							layout.Rigid(one(lbl(th, 11.5, p.Accent, "Clicca per scaricarla da GitHub")).Layout),
+							layout.Rigid(one(bold(lbl(th, 12.5, p.Text, T("È disponibile Ping ")+upd.Tag))).Layout),
+							layout.Rigid(one(lbl(th, 11.5, p.Accent, T("Clicca per scaricarla da GitHub"))).Layout),
 						)
 					})
 				})
@@ -1154,15 +1158,15 @@ func (m *mainWin) rowMenu(gtx C, c Chat) D {
 			})
 		})
 	}
-	pin := "Fissa in alto"
+	pin := T("Fissa in alto")
 	if c.Pinned > 0 {
-		pin = "Togli da in alto"
+		pin = T("Togli da in alto")
 	}
 	items := []layout.FlexChild{chip(&m.menuPin, icPin, pin)}
 	if c.Unread > 0 {
-		items = append(items, chip(&m.menuRead, icCheck, "Segna come letta"))
+		items = append(items, chip(&m.menuRead, icCheck, T("Segna come letta")))
 	}
-	items = append(items, chip(&m.menuOpen, "", "Apri"))
+	items = append(items, chip(&m.menuOpen, "", T("Apri")))
 	return layout.Inset{Left: 66, Right: 12, Top: 2}.Layout(gtx, func(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx C) D { return layout.Flex{}.Layout(gtx, items...) }),
@@ -1188,7 +1192,7 @@ func (m *mainWin) archRow(gtx C, n int) D {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(icon(th, 10, p.Faint, g).Layout),
 				layout.Rigid(layout.Spacer{Width: 8}.Layout),
-				layout.Rigid(lbl(th, 12, p.Muted, "Archiviate · "+strconv.Itoa(n)).Layout),
+				layout.Rigid(lbl(th, 12, p.Muted, T("Archiviate · ")+strconv.Itoa(n)).Layout),
 			)
 		})
 	})
@@ -1273,13 +1277,13 @@ func (m *mainWin) row(gtx C, cl *widget.Clickable, c Chat) D {
 								return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 									layout.Flexed(1, func(gtx C) D {
 										if typing {
-											l := one(lbl(th, 12.5, p.Accent, "sta scrivendo…"))
+											l := one(lbl(th, 12.5, p.Accent, T("sta scrivendo…")))
 											l.Font.Style = font.Italic
 											return l.Layout(gtx)
 										}
 										t := c.LastText
 										if c.LastFromMe && t != "" {
-											t = "Tu: " + t
+											t = T("Tu: ") + t
 										}
 										return one(lbl(th, 12.5, p.Muted, t)).Layout(gtx)
 									}),
@@ -1340,9 +1344,9 @@ func (m *mainWin) statusBar(gtx C, st ConnState) D {
 	var s string
 	switch st {
 	case StateSyncing:
-		s = "Sincronizzazione…"
+		s = T("Sincronizzazione…")
 	case StateOffline:
-		s = "Non connesso · riprovo…"
+		s = T("Non connesso · riprovo…")
 	default:
 		return D{}
 	}

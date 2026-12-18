@@ -25,6 +25,9 @@ type optionsState struct {
 	themeLight widget.Clickable
 	themeDark  widget.Clickable
 	themeBlack widget.Clickable
+	langAuto   widget.Clickable
+	langIt     widget.Clickable
+	langEn     widget.Clickable
 	noBand     widget.Clickable
 	patDoodle  widget.Clickable
 	patDots    widget.Clickable
@@ -56,6 +59,7 @@ type optionsState struct {
 // applyTheme sceglie la palette in base all'impostazione e la applica a tutte le finestre.
 func (u *UI) applyTheme() {
 	u.setMu.Lock()
+	setLang(u.settings.Lang)
 	black := u.settings.Theme == "black"
 	dark := black || u.settings.Theme == "dark" || (u.settings.Theme == "auto" || u.settings.Theme == "") && SystemDarkMode()
 	sc := schemeByID(u.settings.Color)
@@ -118,6 +122,20 @@ func (m *mainWin) optionsView(gtx C) D {
 	}
 	if o.themeBlack.Clicked(gtx) {
 		setTheme("black")
+	}
+	setL := func(l string) {
+		u.Update(func(s *Settings) { s.Lang = l })
+		u.applyTheme()
+		u.invalidateAll()
+	}
+	if o.langAuto.Clicked(gtx) {
+		setL("")
+	}
+	if o.langIt.Clicked(gtx) {
+		setL("it")
+	}
+	if o.langEn.Clicked(gtx) {
+		setL("en")
 	}
 	if o.noBand.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.NoBand = !s.NoBand })
@@ -364,20 +382,33 @@ func (m *mainWin) optionsView(gtx C) D {
 					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 						layout.Rigid(icon(th, 12, p.Muted, "").Layout),
 						layout.Rigid(layout.Spacer{Width: 8}.Layout),
-						layout.Rigid(bold(lbl(th, 16, p.Text, "Opzioni")).Layout),
+						layout.Rigid(bold(lbl(th, 16, p.Text, T("Opzioni"))).Layout),
 					)
 				})
 			})
 		}),
-		section("ASPETTO"),
+		section(T("LINGUA")),
+		layout.Rigid(func(gtx C) D {
+			lg := set.Lang
+			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
+				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
+					return layout.Flex{}.Layout(gtx,
+						seg(&o.langAuto, T("Automatica"), lg != "it" && lg != "en"),
+						seg(&o.langIt, "Italiano", lg == "it"),
+						seg(&o.langEn, "English", lg == "en"),
+					)
+				})
+			})
+		}),
+		section(T("ASPETTO")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
 				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
 					return layout.Flex{}.Layout(gtx,
-						seg(&o.themeAuto, "Sistema", theme == "auto"),
-						seg(&o.themeLight, "Chiaro", theme == "light"),
-						seg(&o.themeDark, "Scuro", theme == "dark"),
-						seg(&o.themeBlack, "Nero", theme == "black"),
+						seg(&o.themeAuto, T("Sistema"), theme == "auto"),
+						seg(&o.themeLight, T("Chiaro"), theme == "light"),
+						seg(&o.themeDark, T("Scuro"), theme == "dark"),
+						seg(&o.themeBlack, T("Nero"), theme == "black"),
 					)
 				})
 			})
@@ -387,63 +418,63 @@ func (m *mainWin) optionsView(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D { return m.colorGrid(gtx) })
 		}),
 		layout.Rigid(layout.Spacer{Height: 6}.Layout),
-		toggleRow(&o.noBand, "Fascia sfumata in alto", "Testata della lista contatti colorata col tema", !set.NoBand),
-		section("CHAT"),
+		toggleRow(&o.noBand, T("Fascia sfumata in alto"), T("Testata della lista contatti colorata col tema"), !set.NoBand),
+		section(T("CHAT")),
 		layout.Rigid(func(gtx C) D {
-			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Sfondo").Layout)
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Sfondo")).Layout)
 		}),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D { return m.wallGrid(gtx) })
 		}),
 		layout.Rigid(layout.Spacer{Height: 10}.Layout),
 		layout.Rigid(func(gtx C) D {
-			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Disegno sullo sfondo").Layout)
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Disegno sullo sfondo")).Layout)
 		}),
 		layout.Rigid(func(gtx C) D {
 			pk := patternKind(set)
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
 				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
 					return layout.Flex{}.Layout(gtx,
-						seg(&o.patDoodle, "Disegnini", pk == ""),
-						seg(&o.patDots, "Puntini", pk == "dots"),
-						seg(&o.patNone, "Nessuno", pk == "none"),
+						seg(&o.patDoodle, T("Disegnini"), pk == ""),
+						seg(&o.patDots, T("Puntini"), pk == "dots"),
+						seg(&o.patNone, T("Nessuno"), pk == "none"),
 					)
 				})
 			})
 		}),
 		layout.Rigid(layout.Spacer{Height: 10}.Layout),
 		layout.Rigid(func(gtx C) D {
-			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, "Testata della chat").Layout)
+			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Testata della chat")).Layout)
 		}),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
 				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
 					return layout.Flex{}.Layout(gtx,
-						seg(&o.hdrPlain, "Semplice", set.ChatHeader != "photo"),
-						seg(&o.hdrPhoto, "Con la foto", set.ChatHeader == "photo"),
+						seg(&o.hdrPlain, T("Semplice"), set.ChatHeader != "photo"),
+						seg(&o.hdrPhoto, T("Con la foto"), set.ChatHeader == "photo"),
 					)
 				})
 			})
 		}),
-		section("EMOJI"),
+		section(T("EMOJI")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 12, Right: 12}.Layout(gtx, func(gtx C) D { return m.emojiChooser(gtx) })
 		}),
-		section("FINESTRE"),
+		section(T("FINESTRE")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
 				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
 					return layout.Flex{}.Layout(gtx,
-						seg(&o.winSep, "Separate", !m.single),
-						seg(&o.winOne, "Unica", m.single),
+						seg(&o.winSep, T("Separate"), !m.single),
+						seg(&o.winOne, T("Unica"), m.single),
 					)
 				})
 			})
 		}),
 		layout.Rigid(func(gtx C) D {
-			t := "Ogni chat si apre nella sua finestra, come su MSN"
+			t := T("Ogni chat si apre nella sua finestra, come su MSN")
 			if m.single {
-				t = "Elenco e chat affiancati in una sola finestra"
+				t = T("Elenco e chat affiancati in una sola finestra")
 			}
 			return layout.Inset{Left: 20, Right: 18, Top: 6}.Layout(gtx, lbl(th, 11.5, p.Faint, t).Layout)
 		}),
@@ -455,37 +486,37 @@ func (m *mainWin) optionsView(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 10}.Layout(gtx, func(gtx C) D {
 				return rounded(gtx, p.Field, 10, 3, 3, func(gtx C) D {
 					return layout.Flex{}.Layout(gtx,
-						seg(&o.chatLeft, "Chat a sinistra", left),
-						seg(&o.chatRight, "Chat a destra", !left),
+						seg(&o.chatLeft, T("Chat a sinistra"), left),
+						seg(&o.chatRight, T("Chat a destra"), !left),
 					)
 				})
 			})
 		}),
-		section("FOTO"),
-		toggleRow(&o.photos, "Foto profilo nella lista", "Spento: elenco compatto stile ICQ", u.settings.ShowPhotos),
-		toggleRow(&o.chatPhotos, "Foto accanto ai messaggi", "Mostra chi scrive, come su MSN", u.settings.ChatPhotos),
-		section("ELENCO DELLE CHAT"),
-		toggleRow(&o.unreadTop, "Chat non lette in alto", "Subito sotto quelle fissate", u.Settings().UnreadTop),
+		section(T("FOTO")),
+		toggleRow(&o.photos, T("Foto profilo nella lista"), T("Spento: elenco compatto stile ICQ"), u.settings.ShowPhotos),
+		toggleRow(&o.chatPhotos, T("Foto accanto ai messaggi"), T("Mostra chi scrive, come su MSN"), u.settings.ChatPhotos),
+		section(T("ELENCO DELLE CHAT")),
+		toggleRow(&o.unreadTop, T("Chat non lette in alto"), T("Subito sotto quelle fissate"), u.Settings().UnreadTop),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 2}.Layout(gtx,
-				lbl(th, 11.5, p.Faint, "Per fissare una chat in alto: tasto destro sulla chat › Fissa in alto (al massimo 3, come su WhatsApp).").Layout)
+				lbl(th, 11.5, p.Faint, T("Per fissare una chat in alto: tasto destro sulla chat › Fissa in alto (al massimo 3, come su WhatsApp).")).Layout)
 		}),
-		section("MESSAGGI"),
-		toggleRow(&o.showDel, "Mostra i messaggi eliminati", "Se qualcuno elimina un messaggio, qui resta visibile con l'etichetta Eliminato", u.Settings().ShowDeleted),
-		section("AVVISI"),
-		toggleRow(&o.sound, "Suono per i nuovi messaggi", "", u.settings.Sound),
-		toggleRow(&o.updates, "Avvisami delle nuove versioni", "Versione installata: "+Version, u.Settings().CheckUpdates),
-		toggleRow(&o.notify, notifyLabel, "Quando Ping non è in primo piano", u.settings.Notify),
-		section("GIF E STICKER ONLINE"),
+		section(T("MESSAGGI")),
+		toggleRow(&o.showDel, T("Mostra i messaggi eliminati"), T("Se qualcuno elimina un messaggio, qui resta visibile con l'etichetta Eliminato"), u.Settings().ShowDeleted),
+		section(T("AVVISI")),
+		toggleRow(&o.sound, T("Suono per i nuovi messaggi"), "", u.settings.Sound),
+		toggleRow(&o.updates, T("Avvisami delle nuove versioni"), T("Versione installata: ")+Version, u.Settings().CheckUpdates),
+		toggleRow(&o.notify, notifyLabel(), T("Quando Ping non è in primo piano"), u.settings.Notify),
+		section(T("GIF E STICKER ONLINE")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18}.Layout(gtx, func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(lbl(th, 12, p.Muted, "La ricerca usa KLIPY (gratuito). Crea una chiave e incollala qui.").Layout),
+					layout.Rigid(lbl(th, 12, p.Muted, T("La ricerca usa KLIPY (gratuito). Crea una chiave e incollala qui.")).Layout),
 					layout.Rigid(layout.Spacer{Height: 8}.Layout),
 					layout.Rigid(func(gtx C) D {
 						return rounded(gtx, p.Field, 8, 10, 8, func(gtx C) D {
 							gtx.Constraints.Min.X = gtx.Constraints.Max.X
-							e := material.Editor(th, &o.keyEditor, "Chiave KLIPY")
+							e := material.Editor(th, &o.keyEditor, T("Chiave KLIPY"))
 							e.TextSize = 12.5
 							e.Color = p.Text
 							e.HintColor = p.Faint
@@ -495,22 +526,22 @@ func (m *mainWin) optionsView(gtx C) D {
 					layout.Rigid(func(gtx C) D {
 						return o.getKey.Layout(gtx, func(gtx C) D {
 							pointer.CursorPointer.Add(gtx.Ops)
-							return layout.Inset{Top: 7, Bottom: 4}.Layout(gtx, lbl(th, 12, p.Accent, "Ottieni una chiave gratuita › partner.klipy.com").Layout)
+							return layout.Inset{Top: 7, Bottom: 4}.Layout(gtx, lbl(th, 12, p.Accent, T("Ottieni una chiave gratuita › partner.klipy.com")).Layout)
 						})
 					}),
 				)
 			})
 		}),
-		section("ACCOUNT"),
+		section(T("ACCOUNT")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 2}.Layout(gtx, func(gtx C) D {
 				return o.logout.Layout(gtx, func(gtx C) D {
 					pointer.CursorPointer.Add(gtx.Ops)
-					label := "Disconnetti questo PC"
+					label := T("Disconnetti questo PC")
 					bg := subtleBg(p)
 					c := p.Danger
 					if confirming {
-						label, bg, c = "Clicca ancora per confermare", p.Danger, rgb(0xFFFFFF)
+						label, bg, c = T("Clicca ancora per confermare"), p.Danger, rgb(0xFFFFFF)
 					}
 					gtx.Constraints.Min.X = gtx.Constraints.Max.X
 					return rounded(gtx, bg, 10, 12, 9, func(gtx C) D {
@@ -523,11 +554,11 @@ func (m *mainWin) optionsView(gtx C) D {
 		}),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 8}.Layout(gtx,
-				lbl(th, 11.5, p.Faint, "Il telefono resta collegato a WhatsApp; questo PC dovrà inquadrare di nuovo il QR.").Layout)
+				lbl(th, 11.5, p.Faint, T("Il telefono resta collegato a WhatsApp; questo PC dovrà inquadrare di nuovo il QR.")).Layout)
 		}),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 24, Bottom: 16}.Layout(gtx,
-				lbl(th, 11, p.Faint, "Ping 1.2 · di HaVeN80").Layout)
+				lbl(th, 11, p.Faint, "Ping "+strings.TrimPrefix(Version, "v")+T(" · di HaVeN80")).Layout)
 		}),
 	}
 	ls := material.List(th, &o.list)
@@ -556,12 +587,12 @@ func switchWidget(gtx C, p Pal, on bool) D {
 
 func rgbWhite() color.NRGBA { return rgb(0xFFFFFF) }
 
-var notifyLabel = func() string {
+func notifyLabel() string {
 	if runtime.GOOS == "windows" {
-		return "Notifiche di Windows"
+		return T("Notifiche di Windows")
 	}
-	return "Notifiche del sistema"
-}()
+	return T("Notifiche del sistema")
+}
 
 // colorGrid: i temi di colore, 5 per riga, con un'anteprima di sfondo, bolle e colore principale.
 func (m *mainWin) colorGrid(gtx C) D {
@@ -621,7 +652,7 @@ func (m *mainWin) colorGrid(gtx C) D {
 							if sel {
 								col = p.Text
 							}
-							l := one(lbl(th, 10.5, col, sc.Name))
+							l := one(lbl(th, 10.5, col, T(sc.Name)))
 							if sel {
 								l.Font.Weight = font.SemiBold
 							}
@@ -659,7 +690,7 @@ func (m *mainWin) emojiChooser(gtx C) D {
 						layout.Rigid(func(gtx C) D {
 							return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 								layout.Flexed(1, func(gtx C) D {
-									l := one(lbl(th, 13, p.Text, s.Name))
+									l := one(lbl(th, 13, p.Text, T(s.Name)))
 									if sel {
 										l.Font.Weight = font.SemiBold
 									}
@@ -668,12 +699,12 @@ func (m *mainWin) emojiChooser(gtx C) D {
 								layout.Rigid(func(gtx C) D {
 									switch {
 									case busy:
-										return lbl(th, 11.5, p.Accent, "Download "+strconv.Itoa(int(prog*100))+"%").Layout(gtx)
+										return lbl(th, 11.5, p.Accent, T("Download ")+strconv.Itoa(int(prog*100))+"%").Layout(gtx)
 									case sel && ready:
 										return icon(th, 12, p.Accent, icCheck).Layout(gtx)
 									case !ready:
 										mb := float64(s.Size) / 1e6
-										return lbl(th, 11, p.Faint, "da scaricare · "+strconv.FormatFloat(mb, 'f', 0, 64)+" MB").Layout(gtx)
+										return lbl(th, 11, p.Faint, T("da scaricare · ")+strconv.FormatFloat(mb, 'f', 0, 64)+T(" MB")).Layout(gtx)
 									}
 									return D{}
 								}),
@@ -696,10 +727,10 @@ func (m *mainWin) emojiChooser(gtx C) D {
 						}),
 						layout.Rigid(layout.Spacer{Height: 4}.Layout),
 						layout.Rigid(func(gtx C) D {
-							t := s.Desc + " · " + s.Credit
+							t := T(s.Desc) + " · " + T(s.Credit)
 							col := p.Faint
 							if errText != "" {
-								t, col = errText+" (clicca per riprovare)", p.Danger
+								t, col = T(errText)+T(" (clicca per riprovare)"), p.Danger
 							}
 							return lbl(th, 11, col, t).Layout(gtx)
 						}),
@@ -775,7 +806,7 @@ func (m *mainWin) wallGrid(gtx C) D {
 								col = p.Text
 							}
 							gtx.Constraints.Max.X = w + gap
-							return one(lbl(th, 10, col, wp.Name)).Layout(gtx)
+							return one(lbl(th, 10, col, T(wp.Name))).Layout(gtx)
 						}),
 					)
 				})

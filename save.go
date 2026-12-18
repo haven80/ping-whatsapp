@@ -50,18 +50,18 @@ func saveName(m *Message, src string) string {
 	if m.Kind == KDoc && m.FileName != "" {
 		return m.FileName
 	}
-	kind := map[string]string{KImage: "Foto", KVideo: "Video", KAudio: "Audio", KSticker: "Sticker"}[m.Kind]
+	kind := map[string]string{KImage: T("Foto"), KVideo: T("Video"), KAudio: T("Audio"), KSticker: T("Sticker")}[m.Kind]
 	if m.Kind == KVideo && m.Extra.GIF {
 		kind = "GIF"
 	}
 	if m.Kind == KAudio && strings.Contains(m.Text, "vocale") {
-		kind = "Vocale"
+		kind = T("Vocale")
 	}
 	ext := filepath.Ext(src)
 	if ext == "" || ext == ".bin" {
 		ext = map[string]string{KImage: ".jpg", KVideo: ".mp4", KAudio: ".ogg", KSticker: ".webp"}[m.Kind]
 	}
-	return "Ping " + kind + " " + m.Time.Local().Format("2006-01-02 15.04.05") + ext
+	return T("Ping ") + kind + " " + m.Time.Local().Format("2006-01-02 15.04.05") + ext
 }
 
 // saveAttachment: scarica (se serve) l'allegato e lo copia dove sceglie l'utente.
@@ -70,24 +70,24 @@ func (cw *chatWin) saveAttachment(m *Message) {
 	safeGo("salva allegato", func() {
 		src, err := be.MediaFile(msg.Chat, msg.ID)
 		if err != nil {
-			cw.showNotice("Allegato non disponibile: " + err.Error())
+			cw.showNotice(T("Allegato non disponibile: ") + T(err.Error()))
 			return
 		}
 		name := saveName(&msg, src)
 		ext := strings.ToLower(filepath.Ext(name))
-		filter := "Tutti i file|*.*"
+		filter := T("Tutti i file|*.*")
 		if ext != "" {
-			filter = "File " + strings.ToUpper(strings.TrimPrefix(ext, ".")) + "|*" + ext + "|" + filter
+			filter = T("File ") + strings.ToUpper(strings.TrimPrefix(ext, ".")) + "|*" + ext + "|" + filter
 		}
-		dst := SaveFile(owner, "Salva con nome", name, filter)
+		dst := SaveFile(owner, T("Salva con nome"), name, filter)
 		if dst == "" {
 			return
 		}
 		if err := copyFile(src, dst); err != nil {
-			cw.showNotice("Non salvato: " + err.Error())
+			cw.showNotice(T("Non salvato: ") + T(err.Error()))
 			return
 		}
-		cw.notify("Salvato: "+filepath.Base(dst), true)
+		cw.notify(T("Salvato: ")+filepath.Base(dst), true)
 	})
 }
 
