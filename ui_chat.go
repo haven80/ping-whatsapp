@@ -653,7 +653,14 @@ func (cw *chatWin) header(gtx C) D {
 	}
 	m := op.Record(gtx.Ops)
 	name := c.Name
-	d := cw.click("hdr", func() { cw.showProfile(cw.jid, name) }).Layout(gtx, func(gtx C) D {
+	hg := gtx
+	if cw.capReserve { // il nome non deve finire sotto i pulsanti della finestra
+		hg.Constraints.Max.X = max(0, hg.Constraints.Max.X-captionW(gtx)-dp(gtx, 8))
+	}
+	if cw.u.customTitle() {
+		hg.Constraints.Min.X = 0 // cliccabile solo foto e nome: il resto trascina la finestra
+	}
+	d := cw.click("hdr", func() { cw.showProfile(cw.jid, name) }).Layout(hg, func(gtx C) D {
 		pointer.CursorPointer.Add(gtx.Ops)
 		return cw.headerContent(gtx, p, photo, c, pres, sub, subCol)
 	})
@@ -687,8 +694,8 @@ func (cw *chatWin) headerContent(gtx C, p Pal, photo bool, c Chat, pres Presence
 	}
 	right := unit.Dp(14)
 	custom := cw.u.customTitle()
-	if cw.capReserve {
-		right += unit.Dp(float32(captionW(gtx)) / gtx.Metric.PxPerDp)
+	if custom {
+		right = 4 // l'area cliccabile finisce col nome: il resto della testata trascina
 	}
 	nameCol := layout.Flexed
 	if custom { // larga quanto il nome: il resto della testata trascina la finestra
