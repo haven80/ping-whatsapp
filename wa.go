@@ -1228,6 +1228,8 @@ func (b *Backend) MessageInfo(chat, id string, isAudio bool) MsgInfo {
 	byTime(info.Read)
 	byTime(info.Played)
 	byTime(info.Delivered)
-	sort.Slice(info.Pending, func(i, j int) bool { return strings.ToLower(info.Pending[i].Name) < strings.ToLower(info.Pending[j].Name) })
+	sort.Slice(info.Pending, func(i, j int) bool {
+		return strings.ToLower(info.Pending[i].Name) < strings.ToLower(info.Pending[j].Name)
+	})
 	return info
 }
