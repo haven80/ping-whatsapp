@@ -49,6 +49,7 @@ type optionsState struct {
 	winOne     widget.Clickable
 	unreadTop  widget.Clickable
 	noSearch   widget.Clickable
+	noGlass    widget.Clickable
 	trModel    [3]widget.Clickable
 	trLang     [3]widget.Clickable
 	trDl       widget.Clickable
@@ -308,6 +309,10 @@ func (m *mainWin) optionsView(gtx C) D {
 		u.Update(func(s *Settings) { s.TrHide = !s.TrHide })
 		u.invalidateAll()
 	}
+	if o.noGlass.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.NoGlass = !s.NoGlass })
+		u.invalidateAll()
+	}
 	if o.noSearch.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.NoSearch = !s.NoSearch })
 		m.search.SetText("") // nascondendola, la ricerca in corso si annulla
@@ -412,6 +417,7 @@ func (m *mainWin) optionsView(gtx C) D {
 		}),
 		layout.Rigid(layout.Spacer{Height: 6}.Layout),
 		toggleRow(&o.noBand, T("Fascia sfumata in alto"), T("Testata della lista contatti colorata col tema"), !set.NoBand),
+		toggleRow(&o.noGlass, T("Testate in vetro"), T("Chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato"), !set.NoGlass),
 		section(T("CHAT")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Bottom: 4}.Layout(gtx, lbl(th, 11.5, p.Muted, T("Sfondo")).Layout)

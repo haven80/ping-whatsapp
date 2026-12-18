@@ -68,6 +68,13 @@ type chatWin struct {
 	audioW      map[string]int  // larghezza della forma d'onda di ogni vocale (per i salti)
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
+	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
+	ghost   bool               // si sta ridisegnando l'elenco per la sfocatura
+	inGlass bool               // la testata si sta disegnando sopra l'elenco
+	hdrH    int                // altezza della testata (fotogramma precedente)
+	elemH   map[int]int        // altezze degli elementi dell'elenco disegnati in questo fotogramma
+	elemCs  layout.Constraints // vincoli degli elementi dell'elenco
+
 	list      widget.List
 	editor    widget.Editor
 	btnSend   widget.Clickable
@@ -388,6 +395,18 @@ func (cw *chatWin) layout(gtx C) D {
 			layout.Flexed(1, cw.forwardView),
 		)
 	}
+	if cw.glassOn() {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Flexed(1, cw.glassArea),
+			layout.Rigid(cw.emojiPanel),
+			layout.Rigid(cw.replyStrip),
+			layout.Rigid(cw.pendingStrip),
+			layout.Rigid(cw.linkStrip),
+			layout.Rigid(cw.attachStrip),
+			layout.Rigid(cw.mentionPopup),
+			layout.Rigid(cw.composer),
+		)
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(cw.header),
 		layout.Flexed(1, cw.messages),
@@ -630,6 +649,11 @@ func (cw *chatWin) header(gtx C) D {
 		return cw.headerContent(gtx, p, photo, c, pres, sub, subCol)
 	})
 	call := m.Stop()
+	if cw.inGlass { // lo sfondo lo disegna glassArea, sopra la chat sfocata
+		cw.glassBg(gtx, d.Size, photo)
+		call.Add(gtx.Ops)
+		return d
+	}
 	if photo {
 		photoHeaderBg(gtx, be, cw.jid, d.Size)
 	} else {
@@ -699,23 +723,18 @@ func (cw *chatWin) messages(gtx C) D {
 		cw.list.Position.BeforeEnd = false
 		cw.list.ScrollToEnd = true
 	}
-	d := ls.Layout(gtx, len(cw.rows)+1, func(gtx C, i int) D {
-		if i == len(cw.rows) {
-			if typing {
-				return cw.typingBubble(gtx, pres)
-			}
-			return layout.Spacer{Height: 10}.Layout(gtx)
-		}
-		r := cw.rows[i]
-		if r.day != "" {
-			return layout.Inset{Top: 12, Bottom: 6}.Layout(gtx, func(gtx C) D {
-				gtx.Constraints.Min.X = gtx.Constraints.Max.X
-				return layout.Center.Layout(gtx, func(gtx C) D {
-					return pill(gtx, p, lbl(th, 11, p.Muted, r.day).Layout)
-				})
-			})
-		}
-		return cw.bubbleRow(gtx, r)
+	// con la testata in vetro il primo elemento è uno spazio alto quanto la testata,
+	// così all'inizio della chat nessun messaggio resta nascosto sotto
+	top := 0
+	if cw.glassOn() {
+		top = 1
+	}
+	cw.elemH = map[int]int{}
+	d := ls.Layout(gtx, len(cw.rows)+1+top, func(gtx C, i int) D {
+		cw.elemCs = gtx.Constraints
+		d := cw.listElem(gtx, i-top, typing, pres)
+		cw.elemH[i] = d.Size.Y
+		return d
 	})
 	if cw.list.Position.BeforeEnd && len(cw.rows) > 0 {
 		cw.downButton(gtx, d.Size)
@@ -1066,4 +1085,28 @@ func (cw *chatWin) pickAndSend() {
 			cw.u.be.SendFile(jid, path, reply)
 		}
 	}()
+}
+
+// listElem: un elemento dell'elenco dei messaggi (-1 = spazio sotto la testata in vetro).
+func (cw *chatWin) listElem(gtx C, i int, typing bool, pres Presence) D {
+	th, p := cw.th, cw.pal
+	if i < 0 {
+		return layout.Spacer{Height: unit.Dp(float32(cw.hdrH)/gtx.Metric.PxPerDp + 4)}.Layout(gtx)
+	}
+	if i == len(cw.rows) {
+		if typing {
+			return cw.typingBubble(gtx, pres)
+		}
+		return layout.Spacer{Height: 10}.Layout(gtx)
+	}
+	r := cw.rows[i]
+	if r.day != "" {
+		return layout.Inset{Top: 12, Bottom: 6}.Layout(gtx, func(gtx C) D {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			return layout.Center.Layout(gtx, func(gtx C) D {
+				return pill(gtx, p, lbl(th, 11, p.Muted, r.day).Layout)
+			})
+		})
+	}
+	return cw.bubbleRow(gtx, r)
 }

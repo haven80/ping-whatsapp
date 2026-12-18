@@ -821,6 +821,9 @@ func (cw *chatWin) withReactions(gtx C, m *Message, w layout.Widget) D {
 // reactionPopup: riquadro con chi ha reagito e come, disegnato sopra tutto il resto
 // (sopra le reazioni, così non esce dalla finestra in fondo alla chat).
 func (cw *chatWin) reactionPopup(gtx C, m *Message, pill image.Point, alignRight bool) {
+	if cw.ghost {
+		return // sotto il vetro della testata non servono i popup
+	}
 	th, p, be := cw.th, cw.pal, cw.u.be
 	mc := op.Record(gtx.Ops)
 	g := gtx

@@ -41,6 +41,7 @@ type Settings struct {
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
 	NoSearch     bool     `json:"no_search"`     // barra di ricerca nascosta
+	NoGlass      bool     `json:"no_glass"`      // testate senza effetto vetro
 	TrModel      string   `json:"tr_model"`      // modello di trascrizione ("" = small)
 	TrLang       string   `json:"tr_lang"`       // lingua dei vocali ("" = automatica)
 	TrAuto       bool     `json:"tr_auto"`       // trascrive da sé i vocali mostrati
@@ -382,12 +383,18 @@ func (u *UI) OpenChat(jid string) {
 // ================= finestra principale =================
 
 type mainWin struct {
-	u       *UI
-	th      *material.Theme
-	pal     Pal
-	w       *app.Window
-	hwnd    uintptr
-	focused bool
+	// testata in vetro sopra l'elenco (vedi ui_glass.go)
+	inGlass, ghost bool
+	hdrH           int
+	elemH          map[int]int
+	elemCs         layout.Constraints
+	items_         []rowItem
+	u              *UI
+	th             *material.Theme
+	pal            Pal
+	w              *app.Window
+	hwnd           uintptr
+	focused        bool
 
 	search      widget.Editor
 	list        widget.List
@@ -611,22 +618,36 @@ func (m *mainWin) sidebar(gtx C, st ConnState) D {
 			layout.Flexed(1, m.optionsView),
 		)
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+	topBlock := []layout.FlexChild{
 		layout.Rigid(m.header),
 		layout.Rigid(func(gtx C) D {
 			if m.u.Settings().NoSearch {
 				// senza barra: solo la coda della fascia sfumata
 				sz := image.Pt(gtx.Constraints.Max.X, dp(gtx, 6))
-				bandBottom(gtx, m.pal, sz)
+				if !m.inGlass {
+					bandBottom(gtx, m.pal, sz)
+				}
 				return D{Size: sz}
 			}
 			return m.searchBar(gtx)
 		}),
 		layout.Rigid(m.tabs),
 		layout.Rigid(m.updateBanner),
+	}
+	if m.glassOn() {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Flexed(1, func(gtx C) D {
+				return m.glassTop(gtx, func(gtx C) D {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx, topBlock...)
+				}, m.contactList)
+			}),
+			layout.Rigid(func(gtx C) D { return m.statusBar(gtx, st) }),
+		)
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, append(topBlock,
 		layout.Flexed(1, m.contactList),
 		layout.Rigid(func(gtx C) D { return m.statusBar(gtx, st) }),
-	)
+	)...)
 }
 
 func (m *mainWin) centerMsg(gtx C, s string, spin bool) D {
@@ -855,7 +876,9 @@ func (m *mainWin) header(gtx C) D {
 		)
 	})
 	call := m2.Stop()
-	bandTop(gtx, p, d.Size)
+	if !m.inGlass {
+		bandTop(gtx, p, d.Size)
+	}
 	call.Add(gtx.Ops)
 	return d
 }
@@ -882,7 +905,9 @@ func (m *mainWin) searchBar(gtx C) D {
 		})
 	})
 	call := m2.Stop()
-	bandBottom(gtx, p, d.Size)
+	if !m.inGlass {
+		bandBottom(gtx, p, d.Size)
+	}
 	call.Add(gtx.Ops)
 	return d
 }
@@ -926,8 +951,10 @@ func (m *mainWin) tabs(gtx C) D {
 	m2 := op.Record(gtx.Ops)
 	d := layout.Flex{}.Layout(gtx, tab(&m.tabChats, T("Chat"), m.tab == 0), tab(&m.tabBook, T("Rubrica"), m.tab == 1))
 	call := m2.Stop()
-	fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
-	fillRect(gtx, p.Divider, image.Rect(0, d.Size.Y-1, d.Size.X, d.Size.Y))
+	if !m.inGlass { // in vetro sfondo e filo li disegna glassTop
+		fillRect(gtx, p.Surface, image.Rectangle{Max: d.Size})
+		fillRect(gtx, p.Divider, image.Rect(0, d.Size.Y-1, d.Size.X, d.Size.Y))
+	}
 	call.Add(gtx.Ops)
 	return d
 }
@@ -1040,58 +1067,22 @@ func (m *mainWin) contactList(gtx C) D {
 	ls := material.List(th, &m.list)
 	ls.AnchorStrategy = material.Overlay
 	ls.Indicator.Color = argb(0x888888, 0x50)
-	return ls.Layout(gtx, len(items), func(gtx C, i int) D {
-		it := items[i]
-		if it.special == "arch" {
-			return m.archRow(gtx, it.count)
+	m.items_ = items
+	top := 0
+	if m.glassOn() {
+		top = 1 // spazio alto quanto il blocco in vetro, così la prima chat non resta sotto
+	}
+	m.elemH = map[int]int{}
+	return ls.Layout(gtx, len(items)+top, func(gtx C, i int) D {
+		m.elemCs = gtx.Constraints
+		var d D
+		if i < top {
+			d = layout.Spacer{Height: unit.Dp(float32(m.hdrH)/gtx.Metric.PxPerDp + 2)}.Layout(gtx)
+		} else {
+			d = m.listElem(gtx, i-top)
 		}
-		cl := m.rows[it.chat.JID]
-		if cl == nil {
-			cl = new(widget.Clickable)
-			m.rows[it.chat.JID] = cl
-		}
-		if m.tab != 0 {
-			return m.row(gtx, cl, it.chat)
-		}
-		// tasto destro: menu della chat
-		jid := it.chat.JID
-		tag := m.rowTags[jid]
-		if tag == nil {
-			tag = &rowTagT{jid}
-			m.rowTags[jid] = tag
-		}
-		for {
-			ev, ok := gtx.Event(pointer.Filter{Target: tag, Kinds: pointer.Press})
-			if !ok {
-				break
-			}
-			if pe, ok := ev.(pointer.Event); ok && pe.Buttons.Contain(pointer.ButtonSecondary) {
-				if m.menuFor == jid {
-					m.menuFor = ""
-				} else {
-					m.menuFor, m.menuErr = jid, ""
-				}
-				gtx.Execute(op.InvalidateCmd{})
-			}
-		}
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx C) D {
-				mc := op.Record(gtx.Ops)
-				d := m.row(gtx, cl, it.chat)
-				call := mc.Stop()
-				st := clip.Rect{Max: d.Size}.Push(gtx.Ops)
-				event.Op(gtx.Ops, tag)
-				call.Add(gtx.Ops)
-				st.Pop()
-				return d
-			}),
-			layout.Rigid(func(gtx C) D {
-				if m.menuFor != jid {
-					return D{}
-				}
-				return m.rowMenu(gtx, it.chat)
-			}),
-		)
+		m.elemH[i] = d.Size.Y
+		return d
 	})
 }
 
@@ -1368,4 +1359,66 @@ func (m *mainWin) statusBar(gtx C, st ConnState) D {
 		return D{}
 	}
 	return layout.Inset{Top: 6, Bottom: 6, Left: 14}.Layout(gtx, lbl(th, 11, p.Faint, s).Layout)
+}
+
+// listElem: una riga dell'elenco delle chat o della rubrica.
+func (m *mainWin) listElem(gtx C, i int) D {
+	th, p := m.th, m.pal
+	_, _ = th, p
+	items := m.items_
+	if i >= len(items) {
+		return D{}
+	}
+	it := items[i]
+	if it.special == "arch" {
+		return m.archRow(gtx, it.count)
+	}
+	cl := m.rows[it.chat.JID]
+	if cl == nil {
+		cl = new(widget.Clickable)
+		m.rows[it.chat.JID] = cl
+	}
+	if m.tab != 0 {
+		return m.row(gtx, cl, it.chat)
+	}
+	// tasto destro: menu della chat
+	jid := it.chat.JID
+	tag := m.rowTags[jid]
+	if tag == nil {
+		tag = &rowTagT{jid}
+		m.rowTags[jid] = tag
+	}
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: tag, Kinds: pointer.Press})
+		if !ok {
+			break
+		}
+		if pe, ok := ev.(pointer.Event); ok && pe.Buttons.Contain(pointer.ButtonSecondary) {
+			if m.menuFor == jid {
+				m.menuFor = ""
+			} else {
+				m.menuFor, m.menuErr = jid, ""
+			}
+			gtx.Execute(op.InvalidateCmd{})
+		}
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx C) D {
+			mc := op.Record(gtx.Ops)
+			d := m.row(gtx, cl, it.chat)
+			call := mc.Stop()
+			st := clip.Rect{Max: d.Size}.Push(gtx.Ops)
+			event.Op(gtx.Ops, tag)
+			call.Add(gtx.Ops)
+			st.Pop()
+			return d
+		}),
+		layout.Rigid(func(gtx C) D {
+			if m.menuFor != jid {
+				return D{}
+			}
+			return m.rowMenu(gtx, it.chat)
+		}),
+	)
+
 }

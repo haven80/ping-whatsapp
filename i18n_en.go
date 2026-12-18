@@ -336,4 +336,6 @@ var english = map[string]string{
 	"trascrizione non riuscita":                                                                                                             "transcription failed",
 	"spazio su disco insufficiente":                                                                                                         "not enough disk space",
 	"Copia la trascrizione":                                                                                                                 "Copy transcript",
+	"Testate in vetro":                                                                                                                      "Glass headers",
+	"Chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato":                                                              "Chats and the list scroll under the headers, blurred like frosted glass",
 }

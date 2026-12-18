@@ -174,6 +174,7 @@ Dall'ingranaggio in alto nella finestra principale:
 - **Sfondo delle chat:** 11 tinte (Crema, Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta, Salvia, Ardesia, Notte, Nero) oltre a quella del tema, con disegnini, puntini o in tinta unita
 - **Testata della chat:** semplice oppure con la foto del contatto o del gruppo, sfocata (o il suo colore, se non ha foto)
 - **Fascia sfumata in alto** nella lista contatti, attivabile o no
+- **Testate in vetro:** chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato (stile Acrylic); si possono disattivare
 - **Colori:** 10 temi (Ping, Azzurro, Oceano, Viola, Arancio, Ciliegia, Grafite e i pastello Rosa, Cielo, Menta), ognuno in versione chiara e scura
 - **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
 - **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ
