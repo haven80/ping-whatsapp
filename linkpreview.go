@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"image"
 	"image/jpeg"
@@ -95,6 +96,13 @@ func fetchPreview(raw string) (*LinkPreview, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
+	// YouTube & co. rimandano i programmi a pagine di consenso o anti-robot:
+	// per loro si chiede l'anteprima all'API oEmbed del sito stesso.
+	if ep := oembedEndpoint(pu); ep != "" {
+		if p := fetchOEmbed(ctx, raw, ep); p != nil {
+			return p, nil
+		}
+	}
 	req, _ := http.NewRequestWithContext(ctx, "GET", raw, nil)
 	req.Header.Set("User-Agent", previewUA)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
@@ -255,4 +263,107 @@ func pathName(u *url.URL) string {
 		return u.Host
 	}
 	return p
+}
+
+// ---- oEmbed ----
+
+// oembedEndpoint: l'indirizzo oEmbed del sito del link, se è uno di quelli che lo offrono
+// senza chiave e che non danno l'anteprima ai programmi.
+func oembedEndpoint(u *url.URL) string {
+	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	h = strings.TrimPrefix(h, "m.")
+	switch {
+	case h == "youtube.com" || h == "youtu.be" || h == "music.youtube.com" || h == "youtube-nocookie.com":
+		return "https://www.youtube.com/oembed?format=json&url="
+	case h == "vimeo.com":
+		return "https://vimeo.com/api/oembed.json?url="
+	case h == "tiktok.com" || strings.HasSuffix(h, ".tiktok.com"):
+		return "https://www.tiktok.com/oembed?url="
+	case h == "open.spotify.com":
+		return "https://open.spotify.com/oembed?url="
+	case h == "soundcloud.com":
+		return "https://soundcloud.com/oembed?format=json&url="
+	case h == "reddit.com" || h == "old.reddit.com":
+		return "https://www.reddit.com/oembed?url="
+	case h == "twitter.com" || h == "x.com":
+		return "https://publish.twitter.com/oembed?omit_script=1&url="
+	}
+	return ""
+}
+
+type oembedResp struct {
+	Title        string `json:"title"`
+	AuthorName   string `json:"author_name"`
+	ProviderName string `json:"provider_name"`
+	ThumbnailURL string `json:"thumbnail_url"`
+	HTML         string `json:"html"`
+}
+
+func fetchOEmbed(ctx context.Context, raw, endpoint string) *LinkPreview {
+	req, _ := http.NewRequestWithContext(ctx, "GET", endpoint+url.QueryEscape(raw), nil)
+	req.Header.Set("User-Agent", previewUA)
+	req.Header.Set("Accept", "application/json")
+	resp, err := previewHTTP.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil
+	}
+	var o oembedResp
+	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&o) != nil {
+		return nil
+	}
+	p := &LinkPreview{URL: raw}
+	p.Title = o.Title
+	desc := []string{}
+	if o.AuthorName != "" {
+		desc = append(desc, o.AuthorName)
+	}
+	if o.ProviderName != "" && o.ProviderName != o.AuthorName {
+		desc = append(desc, o.ProviderName)
+	}
+	p.Desc = strings.Join(desc, " · ")
+	if p.Title == "" && o.HTML != "" { // X/Twitter: il testo del post sta nell'HTML
+		p.Title, p.Desc = o.AuthorName, htmlText(o.HTML)
+	}
+	p.Title, p.Desc = clip1(p.Title, 140), clip1(p.Desc, 240)
+	if t := o.ThumbnailURL; t != "" {
+		// YouTube: la miniatura 16:9 senza le bande nere della hqdefault
+		if strings.Contains(t, "ytimg.com/vi/") && strings.HasSuffix(t, "/hqdefault.jpg") {
+			if th := fetchThumb(ctx, strings.TrimSuffix(t, "hqdefault.jpg")+"mqdefault.jpg"); th != nil {
+				p.Thumb = th
+			}
+		}
+		if p.Thumb == nil {
+			p.Thumb = fetchThumb(ctx, t)
+		}
+	}
+	if p.Title == "" && len(p.Thumb) == 0 {
+		return nil
+	}
+	return p
+}
+
+// htmlText: il testo visibile di un frammento HTML (senza la riga finale con autore e data).
+func htmlText(s string) string {
+	z := html.NewTokenizer(strings.NewReader(s))
+	var b strings.Builder
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			t := strings.TrimSpace(b.String())
+			if i := strings.LastIndex(t, "— "); i > 0 {
+				t = strings.TrimSpace(t[:i])
+			}
+			return t
+		case html.TextToken:
+			b.WriteString(html.UnescapeString(string(z.Text())))
+		case html.StartTagToken, html.SelfClosingTagToken:
+			if n, _ := z.TagName(); string(n) == "br" || string(n) == "p" {
+				b.WriteByte(' ')
+			}
+		}
+	}
 }

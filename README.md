@@ -79,7 +79,7 @@ The interface is in **English and Italian**: Ping follows your system language, 
 - **Voice notes and audio play inside Ping**, with a waveform, pause and click-to-seek (no external player)
 - Videos and documents (type, pages, size); **right-click › Save as…** on photos, videos, audio, documents and stickers
 - Locations with a map, contacts, polls, events
-- **Clickable links** with a preview (title, description and image), also when you send them
+- **Clickable links** with a preview (title, description and image), also when you send them, YouTube included
 - Forwarded and "view once" messages
 
 </td>
@@ -193,7 +193,7 @@ Tenor, Google's service, shut down its API on 30 June 2026. Ping uses **[KLIPY](
 ## Privacy and security
 
 - **End-to-end encryption, like official WhatsApp.** Ping is an ordinary *linked device*: messages are encrypted on your PC with the Signal protocol, and files with a random key before they're uploaded. The servers only see encrypted data.
-- **No server in between.** Ping talks directly to WhatsApp. The only other service it contacts is KLIPY, and only if you enter a key: it receives what you search for and an anonymous identifier, never the content of your chats.
+- **No server in between.** Ping talks directly to WhatsApp. To show a link preview it opens the linked page itself, as the phone does (for YouTube, Vimeo, TikTok, Spotify, SoundCloud, Reddit and X it asks the site's own oEmbed service). The only other service is KLIPY, and only if you enter a key: it receives what you search for and an anonymous identifier, never the content of your chats.
 - **Data stays local.** Session, messages and downloaded files live in `%APPDATA%\Ping` (on Linux `~/.config/Ping`) and **are not encrypted on disk**: anyone with access to your account can read them. To unlink Ping at any time: *WhatsApp on your phone › Linked devices*.
 
 | File in `%APPDATA%\Ping` | Contents |

@@ -77,7 +77,7 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 - **Vocali e audio si ascoltano dentro Ping**, con forma d'onda, pausa e salto con un clic (niente lettore esterno)
 - Video e documenti (tipo, pagine, dimensione); **tasto destro › Salva con nome…** su foto, video, audio, documenti e sticker
 - Posizioni con mappa, contatti, sondaggi, eventi
-- **Link cliccabili** con anteprima (titolo, descrizione e immagine), anche quando li invii tu
+- **Link cliccabili** con anteprima (titolo, descrizione e immagine), anche quando li invii tu, YouTube compreso
 - Messaggi inoltrati e "visualizza una volta"
 
 </td>
@@ -189,7 +189,7 @@ Tenor, il servizio di Google, ha chiuso la sua API il 30 giugno 2026. Ping usa *
 ## Privacy e sicurezza
 
 - **Cifratura end-to-end come WhatsApp ufficiale.** Ping è un normale *dispositivo collegato*: i messaggi vengono cifrati sul PC con il protocollo Signal, e i file con una chiave casuale prima di essere caricati. I server vedono solo dati cifrati.
-- **Nessun server intermedio.** Ping parla direttamente con WhatsApp. L'unico altro servizio contattato è KLIPY, e solo se inserisci una chiave: riceve il testo che cerchi e un identificativo anonimo, mai il contenuto delle chat.
+- **Nessun server intermedio.** Ping parla direttamente con WhatsApp. Per l'anteprima di un link apre lui stesso la pagina, come fa il telefono (per YouTube, Vimeo, TikTok, Spotify, SoundCloud, Reddit e X lo chiede al servizio oEmbed del sito). L'unico altro servizio è KLIPY, e solo se inserisci una chiave: riceve il testo che cerchi e un identificativo anonimo, mai il contenuto delle chat.
 - **Dati in locale.** Sessione, messaggi e file scaricati stanno in `%APPDATA%\Ping` e **non sono cifrati sul disco**: chi accede al tuo account Windows può leggerli. Per scollegare Ping in qualsiasi momento: *WhatsApp sul telefono › Dispositivi collegati*.
 
 | File in `%APPDATA%\Ping` | Contenuto |
