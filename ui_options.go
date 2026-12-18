@@ -47,6 +47,7 @@ type optionsState struct {
 	winSep     widget.Clickable
 	winOne     widget.Clickable
 	unreadTop  widget.Clickable
+	noSearch   widget.Clickable
 	colorBtns  map[string]*widget.Clickable
 	emojiBtns  map[string]*widget.Clickable
 	emojiPrev  map[string]paint.ImageOp
@@ -268,6 +269,11 @@ func (m *mainWin) optionsView(gtx C) D {
 		if on {
 			go u.checkUpdate()
 		}
+	}
+	if o.noSearch.Clicked(gtx) {
+		u.Update(func(s *Settings) { s.NoSearch = !s.NoSearch })
+		m.search.SetText("") // nascondendola, la ricerca in corso si annulla
+		gtx.Execute(op.InvalidateCmd{})
 	}
 	if o.unreadTop.Clicked(gtx) {
 		u.Update(func(s *Settings) { s.UnreadTop = !s.UnreadTop })
@@ -496,6 +502,7 @@ func (m *mainWin) optionsView(gtx C) D {
 		toggleRow(&o.photos, T("Foto profilo nella lista"), T("Spento: elenco compatto stile ICQ"), u.settings.ShowPhotos),
 		toggleRow(&o.chatPhotos, T("Foto accanto ai messaggi"), T("Mostra chi scrive, come su MSN"), u.settings.ChatPhotos),
 		section(T("ELENCO DELLE CHAT")),
+		toggleRow(&o.noSearch, T("Barra di ricerca"), T("Per cercare chat e contatti per nome"), !u.Settings().NoSearch),
 		toggleRow(&o.unreadTop, T("Chat non lette in alto"), T("Subito sotto quelle fissate"), u.Settings().UnreadTop),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 2}.Layout(gtx,

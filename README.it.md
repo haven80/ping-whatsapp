@@ -177,6 +177,7 @@ Dall'ingranaggio in alto nella finestra principale:
 - **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
 - **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ
 - **Foto accanto ai messaggi:** mostra chi scrive, come su MSN
+- **Barra di ricerca** visibile o nascosta
 - **Chat non lette in alto** e **messaggi eliminati visibili**
 - **Suoni, notifiche** e avviso delle nuove versioni
 - **Chiave KLIPY** per cercare GIF e sticker online

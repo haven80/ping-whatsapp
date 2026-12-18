@@ -22,7 +22,8 @@ type editMenu struct {
 	shown                bool
 	at                   image.Point // dove è stato fatto clic, rispetto al campo
 	cut, cpy, paste, all widget.Clickable
-	area, outside        int // solo per avere indirizzi da usare come destinatari degli eventi
+	area, outside        int  // solo per avere indirizzi da usare come destinatari degli eventi
+	below                bool // apre il menu sotto il punto cliccato (campi in cima alla finestra)
 }
 
 // layoutEditMenu disegna il campo w e, sopra, il menu quando è aperto. onPaste, se c'è,
@@ -81,8 +82,11 @@ func layoutEditMenu(gtx C, th *material.Theme, p Pal, m *editMenu, ed *widget.Ed
 	}
 
 	d := w(gtx)
+	// l'area ascolta solo il clic destro: PassOp lascia arrivare gli altri clic al campo
 	st := clip.Rect{Max: d.Size}.Push(gtx.Ops)
+	ps := pointer.PassOp{}.Push(gtx.Ops)
 	event.Op(gtx.Ops, &m.area)
+	ps.Pop()
 	st.Pop()
 	if !m.shown {
 		return d
@@ -138,9 +142,13 @@ func layoutEditMenu(gtx C, th *material.Theme, p Pal, m *editMenu, ed *widget.Ed
 		)
 	})
 	menu := mc.Stop()
-	// sopra il punto cliccato (i campi stanno in basso), senza uscire dal campo a destra o a sinistra
+	// sopra il punto cliccato (i campi stanno in basso) o sotto per quelli in cima,
+	// senza uscire dal campo a destra o a sinistra
 	x := min(max(0, m.at.X-dp(gtx, 10)), max(0, d.Size.X-dm.Size.X))
 	y := m.at.Y - dm.Size.Y - dp(gtx, 4)
+	if m.below {
+		y = m.at.Y + dp(gtx, 6)
+	}
 	mo := op.Record(gtx.Ops)
 	big := clip.Rect{Min: image.Pt(-1<<14, -1<<14), Max: image.Pt(1<<14, 1<<14)}.Push(gtx.Ops)
 	event.Op(gtx.Ops, &m.outside)

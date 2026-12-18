@@ -241,9 +241,11 @@ var english = map[string]string{
 	"📍 Posizione":                         "📍 Location",
 	"🛒 Ordine: ":                          "🛒 Order: ",
 
-	"LINGUA":                "LANGUAGE",
-	"Versione installata: ": "Installed version: ",
-	"Automatica":            "Automatic",
+	"Barra di ricerca":                     "Search bar",
+	"Per cercare chat e contatti per nome": "To find chats and contacts by name",
+	"LINGUA":                               "LANGUAGE",
+	"Versione installata: ":                "Installed version: ",
+	"Automatica":                           "Automatic",
 
 	// nomi di temi, sfondi e stili delle emoji
 	"Azzurro": "Azure", "Oceano": "Ocean", "Viola": "Violet", "Arancio": "Orange", "Ciliegia": "Cherry",

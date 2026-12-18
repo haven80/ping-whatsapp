@@ -40,6 +40,7 @@ type Settings struct {
 	Single       bool     `json:"single_window"` // chat e lista nella stessa finestra
 	ChatLeft     bool     `json:"chat_left"`     // finestra unica: chat a sinistra della lista
 	UnreadTop    bool     `json:"unread_first"`  // chat non lette in cima (sotto quelle fissate)
+	NoSearch     bool     `json:"no_search"`     // barra di ricerca nascosta
 	Lang         string   `json:"lang"`          // "" = lingua del sistema, "it", "en"
 	Wallpaper    string   `json:"wallpaper"`     // sfondo delle chat (vedi ui_wallpaper.go), "" = del tema
 	Pattern      string   `json:"pattern"`       // disegno sullo sfondo: "" disegnini, "dots" puntini, "none"
@@ -428,6 +429,7 @@ type mainWin struct {
 func (u *UI) RunMain() {
 	m := &mainWin{u: u, w: new(app.Window), th: newTheme(), rows: map[string]*widget.Clickable{}, avBtns: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}, reopen: make(chan struct{}, 1)}
 	m.search.SingleLine = true
+	m.searchMenu.below = true
 	m.list.Axis = layout.Vertical
 	u.main = m
 	u.startUpdateChecks()
@@ -604,7 +606,15 @@ func (m *mainWin) sidebar(gtx C, st ConnState) D {
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(m.header),
-		layout.Rigid(m.searchBar),
+		layout.Rigid(func(gtx C) D {
+			if m.u.Settings().NoSearch {
+				// senza barra: solo la coda della fascia sfumata
+				sz := image.Pt(gtx.Constraints.Max.X, dp(gtx, 6))
+				bandBottom(gtx, m.pal, sz)
+				return D{Size: sz}
+			}
+			return m.searchBar(gtx)
+		}),
 		layout.Rigid(m.tabs),
 		layout.Rigid(m.updateBanner),
 		layout.Flexed(1, m.contactList),

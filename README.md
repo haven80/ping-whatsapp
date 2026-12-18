@@ -181,6 +181,7 @@ From the gear at the top of the main window:
 - **Windows:** separate as in MSN, or a single one with list and chat side by side
 - **Profile photos in the list:** turned off, the list becomes compact, ICQ style
 - **Photos next to messages:** shows who's writing, as in MSN
+- **Search bar** shown or hidden
 - **Unread chats on top** and **show deleted messages**
 - **Sounds, notifications** and new-version notices
 - **KLIPY key** to search GIFs and stickers online
