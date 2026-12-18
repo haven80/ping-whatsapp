@@ -122,6 +122,11 @@ CREATE TABLE IF NOT EXISTS reactions(
 	// fin dove è stata letta ogni chat (su qualunque dispositivo): i messaggi più vecchi che
 	// arrivano dopo, per esempio alla riaccensione del PC, si salvano già letti
 	db.Exec(`CREATE TABLE IF NOT EXISTS readmarks(chat TEXT PRIMARY KEY, ts INTEGER NOT NULL)`)
+	// conferme dei messaggi inviati, persona per persona (Info messaggio): 1 consegnato, 2 letto, 3 riprodotto
+	db.Exec(`CREATE TABLE IF NOT EXISTS receipts(chat TEXT NOT NULL, id TEXT NOT NULL, who TEXT NOT NULL,
+  kind INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(chat, id, who, kind))`)
+	// quelle dei messaggi non più in archivio non servono
+	db.Exec(`DELETE FROM receipts WHERE NOT EXISTS (SELECT 1 FROM messages m WHERE m.chat=receipts.chat AND m.id=receipts.id)`)
 	return &Store{db: db}, nil
 }
 
@@ -478,4 +483,45 @@ func (s *Store) MarkUnreadFlag(chat string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.db.Exec(`UPDATE chats SET unread=MAX(unread, 1) WHERE jid=?`, chat)
+}
+
+// tipi di conferma (Info messaggio)
+const (
+	rcDelivered = 1
+	rcRead      = 2
+	rcPlayed    = 3
+)
+
+// AddReceipts salva la conferma di una persona per i messaggi indicati (conta la prima).
+func (s *Store) AddReceipts(chat string, ids []string, who string, kind int, ts int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range ids {
+		s.db.Exec(`INSERT OR IGNORE INTO receipts(chat, id, who, kind, ts) VALUES(?,?,?,?,?)`, chat, id, who, kind, ts)
+	}
+}
+
+type receiptRow struct {
+	Who  string
+	Kind int
+	TS   int64
+}
+
+// Receipts: tutte le conferme ricevute per un messaggio.
+func (s *Store) Receipts(chat, id string) []receiptRow {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows, err := s.db.Query(`SELECT who, kind, ts FROM receipts WHERE chat=? AND id=?`, chat, id)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []receiptRow
+	for rows.Next() {
+		var r receiptRow
+		if rows.Scan(&r.Who, &r.Kind, &r.TS) == nil {
+			out = append(out, r)
+		}
+	}
+	return out
 }

@@ -222,6 +222,15 @@ func fillDemo(b *Backend, u *UI) {
 			for _, r := range m.Reactions {
 				b.db.SetReaction(c.jid, m.ID, r.Sender, r.Emoji, m.Time)
 			}
+			if m.FromMe && c.group { // conferme di esempio per Info messaggio
+				ids := []string{m.ID}
+				t := m.Time.Unix()
+				b.db.AddReceipts(c.jid, ids, "393401111222@s.whatsapp.net", rcDelivered, t+5)
+				b.db.AddReceipts(c.jid, ids, "393401111222@s.whatsapp.net", rcRead, t+240)
+				b.db.AddReceipts(c.jid, ids, "393402333444@s.whatsapp.net", rcDelivered, t+20)
+				b.db.AddReceipts(c.jid, ids, "393402333444@s.whatsapp.net", rcRead, t+1500)
+				b.db.AddReceipts(c.jid, ids, "393405555666@s.whatsapp.net", rcDelivered, t+60)
+			}
 		}
 		if c.unread > 0 {
 			b.db.SetUnread(c.jid, c.unread)

@@ -67,6 +67,7 @@ The interface is in **English and Italian**: Ping follows your system language, 
 - **Forward** to up to 5 chats at once
 - **Polls:** create them from the paperclip, vote with one click, see who voted for what
 - **Copy** a message's text
+- **Message info** on your messages: who read it, who played a voice message, who only received it and, in groups, who hasn't yet
 - Delivery and read ticks, "typing…" with animated dots in the chat, online and last seen
 - A button to jump back to the latest message when you scroll up
 

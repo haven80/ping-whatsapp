@@ -89,6 +89,7 @@ const (
 	icChevUp    = ""
 	icPin       = "\uE718"
 	icCC        = "\uE7F0" // trascrizione (sottotitoli)
+	icInfo      = "\uE946"
 	icCut       = "\uE8C6"
 	icCopy      = "\uE8C8"
 	icPaste     = "\uE77F"

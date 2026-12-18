@@ -804,11 +804,17 @@ func (b *Backend) onReceipt(e *events.Receipt) {
 			return
 		}
 		b.db.SetStatus(chat, e.MessageIDs, StDelivered)
+		b.saveReceipts(chat, e, rcDelivered)
 	case types.ReceiptTypeRead, types.ReceiptTypePlayed:
 		if e.IsFromMe {
 			return
 		}
 		b.db.SetStatus(chat, e.MessageIDs, StRead)
+		kind := rcRead
+		if e.Type == types.ReceiptTypePlayed {
+			kind = rcPlayed
+		}
+		b.saveReceipts(chat, e, kind)
 	case types.ReceiptTypeReadSelf:
 		// letto su un altro dispositivo (telefono o un altro PC): letti i messaggi fino a quel
 		// momento, anche quelli che arriveranno dopo (alla riaccensione l'ordine non è garantito)
@@ -1144,4 +1150,84 @@ func loadImage(path string) image.Image {
 		return nil
 	}
 	return img
+}
+
+// saveReceipts ricorda chi ha ricevuto, letto o riprodotto i messaggi inviati (per Info messaggio).
+func (b *Backend) saveReceipts(chat string, e *events.Receipt, kind int) {
+	who := b.norm(e.Sender).String()
+	if who == "" || e.Sender.IsEmpty() {
+		return
+	}
+	ids := make([]string, len(e.MessageIDs))
+	for i, id := range e.MessageIDs {
+		ids[i] = string(id)
+	}
+	b.db.AddReceipts(chat, ids, who, kind, e.Timestamp.Unix())
+}
+
+// MsgInfoEntry: una persona in Info messaggio.
+type MsgInfoEntry struct {
+	JID, Name string
+	Time      time.Time
+}
+
+// MsgInfo: chi ha letto, riprodotto, ricevuto un messaggio inviato; e chi manca (nei gruppi).
+type MsgInfo struct {
+	Read, Played, Delivered, Pending []MsgInfoEntry
+}
+
+func (b *Backend) MessageInfo(chat, id string, isAudio bool) MsgInfo {
+	type st struct{ del, read, play int64 }
+	per := map[string]*st{}
+	for _, r := range b.db.Receipts(chat, id) {
+		s := per[r.Who]
+		if s == nil {
+			s = &st{}
+			per[r.Who] = s
+		}
+		switch r.Kind {
+		case rcDelivered:
+			s.del = r.TS
+		case rcRead:
+			s.read = r.TS
+		case rcPlayed:
+			s.play = r.TS
+		}
+	}
+	var info MsgInfo
+	entry := func(who string, ts int64) MsgInfoEntry {
+		return MsgInfoEntry{JID: who, Name: b.NameOf(who, chat), Time: time.Unix(ts, 0)}
+	}
+	for who, s := range per {
+		switch {
+		case s.read > 0 || s.play > 0:
+			ts := s.read
+			if ts == 0 {
+				ts = s.play
+			}
+			info.Read = append(info.Read, entry(who, ts))
+			if isAudio && s.play > 0 {
+				info.Played = append(info.Played, entry(who, s.play))
+			}
+		case s.del > 0:
+			info.Delivered = append(info.Delivered, entry(who, s.del))
+		}
+	}
+	if strings.HasSuffix(chat, "@g.us") {
+		me, _ := b.Me()
+		for _, m := range b.GroupMembers(chat) {
+			if m.JID == me || per[m.JID] != nil {
+				continue
+			}
+			info.Pending = append(info.Pending, MsgInfoEntry{JID: m.JID, Name: m.Name})
+		}
+	}
+	byTime := func(l []MsgInfoEntry) {
+		sort.Slice(l, func(i, j int) bool { return l[i].Time.After(l[j].Time) })
+	}
+	byTime(info.Read)
+	byTime(info.Played)
+	byTime(info.Delivered)
+	sort.Slice(info.Pending, func(i, j int) bool { return strings.ToLower(info.Pending[i].Name) < strings.ToLower(info.Pending[j].Name) })
+	return info
 }

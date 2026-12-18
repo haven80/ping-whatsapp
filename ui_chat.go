@@ -69,6 +69,7 @@ type chatWin struct {
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
+	info       *msgInfoState      // Info messaggio aperto
 	cap        captionBtns        // pulsanti della finestra (barra del titolo integrata)
 	capReserve bool               // la testata lascia spazio a destra ai pulsanti
 	ghost      bool               // si sta ridisegnando l'elenco per la sfocatura
@@ -348,6 +349,8 @@ func (cw *chatWin) layout(gtx C) D {
 				cw.closeProfile()
 			case cw.fwd != nil:
 				cw.fwd = nil
+			case cw.info != nil:
+				cw.info = nil
 			case cw.menuFor != "":
 				cw.menuFor = ""
 			case cw.reactFor != "":
@@ -402,6 +405,12 @@ func (cw *chatWin) layout(gtx C) D {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(cw.header),
 			layout.Flexed(1, cw.forwardView),
+		)
+	}
+	if cw.info != nil {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(cw.header),
+			layout.Flexed(1, cw.msgInfoView),
 		)
 	}
 	if cw.glassOn() {

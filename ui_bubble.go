@@ -264,6 +264,9 @@ func (cw *chatWin) menuBar(gtx C, m *Message) D {
 	if CanEdit(m) {
 		items = append(items, chip("m-edit:", "\uE70F", T("Modifica"), p.Text, func() { cw.startEdit(msg) }))
 	}
+	if m.FromMe && !m.Deleted {
+		items = append(items, chip("m-info:", icInfo, T("Info"), p.Text, func() { cw.openMsgInfo(msg) }))
+	}
 	items = append(items, chip("m-del:", "\uE74D", T("Elimina"), p.Danger, func() { cw.deleteFor = msg.ID }))
 	return layout.Inset{Left: side, Right: side, Top: 4, Bottom: 2}.Layout(gtx, func(gtx C) D {
 		mc := op.Record(gtx.Ops)

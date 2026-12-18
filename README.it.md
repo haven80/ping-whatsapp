@@ -65,6 +65,7 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 - **Inoltra** fino a 5 chat in un colpo
 - **Sondaggi:** creali dalla graffetta, vota con un clic, guarda chi ha votato cosa
 - **Copia** il testo di un messaggio
+- **Info messaggio** sui tuoi messaggi: chi l'ha letto, chi ha ascoltato il vocale, chi l'ha solo ricevuto e, nei gruppi, chi ancora no
 - Spunte di consegna e lettura, "sta scrivendo…" con i puntini animati nella chat, online e ultimo accesso
 - Pulsante per tornare all'ultimo messaggio quando si risale nella chat
 

@@ -345,4 +345,12 @@ var english = map[string]string{
 	"Dello stesso colore della testata di Ping":                                                                                             "The same colour as Ping's header",
 	"In Ping": "In Ping",
 	"Niente barra: pulsanti della finestra dentro Ping, si trascina dalle testate": "No title bar: window buttons inside Ping, drag the window by its headers",
+	"Info":           "Info",
+	"Info messaggio": "Message info",
+	"Letto da":       "Read by",
+	"Riprodotto da":  "Played by",
+	"Consegnato a":   "Delivered to",
+	"In attesa":      "Waiting",
+	"Ancora nessuno": "Nobody yet",
+	"Chi ha disattivato le conferme di lettura compare solo tra i consegnati. Ping conosce le conferme arrivate da quando è collegato.": "People who turned off read receipts only show up as delivered. Ping knows the receipts that arrived since it was linked.",
 }
