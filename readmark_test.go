@@ -13,6 +13,7 @@ func TestReadMarkBeforeMessages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { s.db.Close() }) // su Windows un file aperto non si può cancellare
 	chat := "393331112222@s.whatsapp.net"
 	base := time.Unix(1_800_000_000, 0)
 	add := func(id string, at time.Time) {
