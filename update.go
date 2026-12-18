@@ -101,7 +101,7 @@ func (u *UI) checkUpdate() {
 
 // parseVersion legge "v1.2.3" (anche "v1.2.3-4-gabc" delle build intermedie) come [1 2 3].
 func parseVersion(s string) []int {
-	s = strings.TrimPrefix(strings.TrimSpace(s), "v")
+	s = strings.TrimLeft(strings.TrimSpace(s), "vV")
 	if i := strings.IndexByte(s, '-'); i >= 0 {
 		s = s[:i]
 	}

@@ -119,11 +119,12 @@ func (m *mainWin) placeKey() string {
 }
 
 type UI struct {
-	be       *Backend
-	setMu    sync.Mutex // protegge pal e settings (lette da più finestre)
-	pal      Pal
-	dir      string
-	settings Settings
+	decoCustom bool // barra del titolo integrata già applicata alle finestre
+	be         *Backend
+	setMu      sync.Mutex // protegge pal e settings (lette da più finestre)
+	pal        Pal
+	dir        string
+	settings   Settings
 
 	main *mainWin
 
@@ -384,6 +385,8 @@ func (u *UI) OpenChat(jid string) {
 // ================= finestra principale =================
 
 type mainWin struct {
+	cap    captionBtns // pulsanti della finestra (barra del titolo integrata)
+	capTop bool        // la testata lascia spazio in alto ai pulsanti
 	// testata in vetro sopra l'elenco (vedi ui_glass.go)
 	inGlass, ghost bool
 	hdrH           int
@@ -454,7 +457,7 @@ func (u *UI) RunMain() {
 		}
 	}()
 	m.single = u.Settings().Single
-	m.w.Option(app.Title("Ping"), m.sizeOption(), app.MinSize(unit.Dp(280), unit.Dp(420)))
+	m.w.Option(app.Title("Ping"), m.sizeOption(), app.MinSize(unit.Dp(280), unit.Dp(420)), m.u.decoratedOption())
 	go m.run()
 }
 
@@ -520,7 +523,7 @@ func (m *mainWin) run() {
 				m.u.mu.Unlock()
 				m.u.focusChanged()
 				<-m.reopen
-				m.w.Option(app.Title("Ping"), m.sizeOption(), app.MinSize(unit.Dp(280), unit.Dp(420)))
+				m.w.Option(app.Title("Ping"), m.sizeOption(), app.MinSize(unit.Dp(280), unit.Dp(420)), m.u.decoratedOption())
 				m.closed.Store(false)
 				continue
 			}
@@ -547,6 +550,7 @@ func (m *mainWin) run() {
 				}
 			}
 		case app.ConfigEvent:
+			m.cap.maximized = e.Config.Mode == app.Maximized
 			m.u.mu.Lock()
 			was := m.focused
 			m.focused = e.Config.Focused
@@ -561,7 +565,12 @@ func (m *mainWin) run() {
 			m.pal = m.u.Pal()
 			applyPalette(m.th, m.pal)
 			refreshEmoji(m.th, &m.emojiVer)
-			guardFrame("principale", func() { m.layout(gtx) })
+			guardFrame("principale", func() {
+				m.layout(gtx)
+				if m.u.customTitle() {
+					layoutCaption(gtx, m.th, m.pal, m.w, &m.cap, gtx.Constraints.Max)
+				}
+			})
 			e.Frame(gtx.Ops)
 		default:
 			if h, ok := hwndOf(e); ok {
@@ -586,6 +595,9 @@ func (m *mainWin) run() {
 func (m *mainWin) layout(gtx C) D {
 	p := m.pal
 	fillRect(gtx, p.Bg, image.Rectangle{Max: gtx.Constraints.Max})
+	if m.u.customTitle() { // striscia per trascinare la finestra anche nelle schermate senza testata
+		titleArea(gtx, image.Pt(gtx.Constraints.Max.X, dp(gtx, 32)), true)
+	}
 	st, qr, errText := m.u.be.State()
 	switch st {
 	case StateStarting:
@@ -605,7 +617,9 @@ func (m *mainWin) layout(gtx C) D {
 	if st == StateSyncing && len(cs) == 0 {
 		return m.centerMsg(gtx, T("Sincronizzazione delle chat…"), true)
 	}
-	if m.single && gtx.Constraints.Max.X >= dp(gtx, 620) {
+	split := m.single && gtx.Constraints.Max.X >= dp(gtx, 620)
+	m.capTop = m.u.customTitle() && (!split || m.u.Settings().ChatLeft)
+	if split {
 		return m.splitView(gtx, st)
 	}
 	return m.sidebar(gtx, st)
@@ -771,6 +785,7 @@ func (m *mainWin) splitView(gtx C, st ConnState) D {
 			return m.emptyChat(gtx)
 		}
 		cw.pal, cw.set = m.pal, m.u.Settings()
+		cw.capReserve = m.u.customTitle() && !cw.set.ChatLeft // la chat sta sul bordo destro
 		var d D
 		guardFrame("chat", func() { d = cw.layout(gtx) })
 		return D{Size: gtx.Constraints.Max, Baseline: d.Baseline}
@@ -844,7 +859,11 @@ func (m *mainWin) header(gtx C) D {
 	}
 	meJID, meName := u.be.Me()
 	m2 := op.Record(gtx.Ops)
-	d := layout.Inset{Left: 14, Right: 8, Top: 14, Bottom: 12}.Layout(gtx, func(gtx C) D {
+	top := unit.Dp(14)
+	if m.capTop {
+		top = 34 // i pulsanti della finestra stanno sopra, in alto a destra
+	}
+	d := layout.Inset{Left: 14, Right: 8, Top: top, Bottom: 12}.Layout(gtx, func(gtx C) D {
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx C) D {
 				return avatar(gtx, th, p, u.be, meJID, meName, 44, false, true, p.Surface)
@@ -880,6 +899,7 @@ func (m *mainWin) header(gtx C) D {
 	if !m.inGlass {
 		bandTop(gtx, p, d.Size)
 	}
+	titleArea(gtx, d.Size, m.u.customTitle())
 	call.Add(gtx.Ops)
 	return d
 }

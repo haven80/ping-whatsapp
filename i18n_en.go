@@ -343,4 +343,6 @@ var english = map[string]string{
 	"Prende le tinte dello sfondo del desktop":                                                                                              "Picks up the colours of your desktop background",
 	"Vetro smerigliato, lascia intravedere cosa c'è dietro":                                                                                 "Frosted glass, shows a hint of what's behind",
 	"Dello stesso colore della testata di Ping":                                                                                             "The same colour as Ping's header",
+	"In Ping": "In Ping",
+	"Niente barra: pulsanti della finestra dentro Ping, si trascina dalle testate": "No title bar: window buttons inside Ping, drag the window by its headers",
 }

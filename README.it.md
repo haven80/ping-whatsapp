@@ -175,7 +175,7 @@ Dall'ingranaggio in alto nella finestra principale:
 - **Testata della chat:** semplice oppure con la foto del contatto o del gruppo, sfocata (o il suo colore, se non ha foto)
 - **Fascia sfumata in alto** nella lista contatti, attivabile o no
 - **Testate in vetro:** chat ed elenco scorrono sotto le testate, sfocati come vetro smerigliato (stile Acrylic); si possono disattivare
-- **Barra del titolo** (Windows 11): di sistema, **Mica**, **Acrylic** o dello stesso colore della testata di Ping
+- **Barra del titolo** (Windows 11): di sistema, **Mica**, **Acrylic**, dello stesso colore della testata di Ping o **integrata in Ping** (niente barra: i pulsanti della finestra stanno nelle testate di Ping e la finestra si trascina da lì, con Snap e doppio clic per ingrandire)
 - **Colori:** 10 temi (Ping, Azzurro, Oceano, Viola, Arancio, Ciliegia, Grafite e i pastello Rosa, Cielo, Menta), ognuno in versione chiara e scura
 - **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
 - **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ

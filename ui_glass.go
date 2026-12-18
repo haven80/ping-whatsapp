@@ -243,6 +243,7 @@ func (m *mainWin) glassTop(gtx C, top layout.Widget, list layout.Widget) D {
 	}
 	paintGlass(gtx, p, d.Size, p.Bg, ghost, t, b)
 	glassEdges(gtx, p, d.Size)
+	titleArea(gtx, d.Size, false) // i clic sul vetro non arrivano all'elenco sotto
 	call.Add(gtx.Ops)
 	st := clip.Rect{Max: d.Size}.Push(gtx.Ops)
 	ps := pointer.PassOp{}.Push(gtx.Ops)

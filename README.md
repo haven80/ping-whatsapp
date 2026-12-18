@@ -179,7 +179,7 @@ From the gear at the top of the main window:
 - **Chat header:** plain, or with the contact's or group's photo, blurred (or their colour, if there's no photo)
 - **Gradient band on top** of the contact list, on or off
 - **Glass headers:** chats and the contact list scroll under the headers, blurred like frosted glass (Acrylic style); can be turned off
-- **Title bar** (Windows 11): system, **Mica**, **Acrylic**, or the same colour as Ping's header
+- **Title bar** (Windows 11): system, **Mica**, **Acrylic**, the same colour as Ping's header, or **built into Ping** (no title bar: the window buttons sit in Ping's headers, and you drag the window by them, with Snap and double-click to maximize)
 - **Colours:** 10 schemes (Ping, Azure, Ocean, Violet, Orange, Cherry, Graphite and the pastel Pink, Sky, Mint), each in a light and a dark version
 - **Windows:** separate as in MSN, or a single one with list and chat side by side
 - **Profile photos in the list:** turned off, the list becomes compact, ICQ style

@@ -69,11 +69,13 @@ type chatWin struct {
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
-	ghost   bool               // si sta ridisegnando l'elenco per la sfocatura
-	inGlass bool               // la testata si sta disegnando sopra l'elenco
-	hdrH    int                // altezza della testata (fotogramma precedente)
-	elemH   map[int]int        // altezze degli elementi dell'elenco disegnati in questo fotogramma
-	elemCs  layout.Constraints // vincoli degli elementi dell'elenco
+	cap        captionBtns        // pulsanti della finestra (barra del titolo integrata)
+	capReserve bool               // la testata lascia spazio a destra ai pulsanti
+	ghost      bool               // si sta ridisegnando l'elenco per la sfocatura
+	inGlass    bool               // la testata si sta disegnando sopra l'elenco
+	hdrH       int                // altezza della testata (fotogramma precedente)
+	elemH      map[int]int        // altezze degli elementi dell'elenco disegnati in questo fotogramma
+	elemCs     layout.Constraints // vincoli degli elementi dell'elenco
 
 	list      widget.List
 	editor    widget.Editor
@@ -128,7 +130,7 @@ func newChatWin(u *UI, jid string) *chatWin {
 	if cw.title == "" {
 		cw.title = jid
 	}
-	cw.w.Option(app.Title(cw.title), app.Size(unit.Dp(430), unit.Dp(580)), app.MinSize(unit.Dp(320), unit.Dp(360)))
+	cw.w.Option(app.Title(cw.title), app.Size(unit.Dp(430), unit.Dp(580)), app.MinSize(unit.Dp(320), unit.Dp(360)), u.decoratedOption())
 	return cw
 }
 
@@ -149,6 +151,7 @@ func (cw *chatWin) run() {
 			cw.u.focusChanged()
 			return
 		case app.ConfigEvent:
+			cw.cap.maximized = e.Config.Mode == app.Maximized
 			was := cw.focused
 			cw.u.mu.Lock()
 			cw.focused = e.Config.Focused
@@ -162,7 +165,13 @@ func (cw *chatWin) run() {
 			cw.pal, cw.set = cw.u.Pal(), cw.u.Settings()
 			applyPalette(cw.th, cw.pal)
 			refreshEmoji(cw.th, &cw.emojiVer)
-			guardFrame("chat", func() { cw.layout(gtx) })
+			guardFrame("chat", func() {
+				cw.capReserve = cw.u.customTitle()
+				cw.layout(gtx)
+				if cw.capReserve {
+					layoutCaption(gtx, cw.th, cw.pal, cw.w, &cw.cap, gtx.Constraints.Max)
+				}
+			})
 			e.Frame(gtx.Ops)
 		default:
 			if h, ok := hwndOf(e); ok && h != cw.hwnd {
@@ -649,8 +658,13 @@ func (cw *chatWin) header(gtx C) D {
 		return cw.headerContent(gtx, p, photo, c, pres, sub, subCol)
 	})
 	call := m.Stop()
+	custom := cw.u.customTitle()
+	if custom { // il clic apre la scheda solo su foto e nome; il resto trascina la finestra
+		d.Size.X = gtx.Constraints.Max.X
+	}
 	if cw.inGlass { // lo sfondo lo disegna glassArea, sopra la chat sfocata
 		cw.glassBg(gtx, d.Size, photo)
+		titleArea(gtx, d.Size, custom)
 		call.Add(gtx.Ops)
 		return d
 	}
@@ -659,6 +673,7 @@ func (cw *chatWin) header(gtx C) D {
 	} else {
 		headerBg(gtx, cw.pal, d.Size, 0.10)
 	}
+	titleArea(gtx, d.Size, custom)
 	call.Add(gtx.Ops)
 	shadowBelow(gtx, cw.pal, d.Size)
 	return d
@@ -670,8 +685,19 @@ func (cw *chatWin) headerContent(gtx C, p Pal, photo bool, c Chat, pres Presence
 	if photo {
 		pad, av = 14, 44 // più alta: la foto si vede meglio
 	}
-	return layout.Inset{Left: 14, Right: 14, Top: pad, Bottom: pad}.Layout(gtx, func(gtx C) D {
-		gtx.Constraints.Min.X = gtx.Constraints.Max.X
+	right := unit.Dp(14)
+	custom := cw.u.customTitle()
+	if cw.capReserve {
+		right += unit.Dp(float32(captionW(gtx)) / gtx.Metric.PxPerDp)
+	}
+	nameCol := layout.Flexed
+	if custom { // larga quanto il nome: il resto della testata trascina la finestra
+		nameCol = func(_ float32, w layout.Widget) layout.FlexChild { return layout.Rigid(w) }
+	}
+	return layout.Inset{Left: 14, Right: right, Top: pad, Bottom: pad}.Layout(gtx, func(gtx C) D {
+		if !custom {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+		}
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(func(gtx C) D {
 				if photo { // cornice chiara intorno alla foto
@@ -684,7 +710,7 @@ func (cw *chatWin) headerContent(gtx C, p Pal, photo bool, c Chat, pres Presence
 				return avatar(gtx, th, p, be, cw.jid, c.Name, av, c.IsGroup, pres.Online && !c.IsGroup, p.Surface)
 			}),
 			layout.Rigid(layout.Spacer{Width: 11}.Layout),
-			layout.Flexed(1, func(gtx C) D {
+			nameCol(1, func(gtx C) D {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx C) D {
 						size := float32(14.5)

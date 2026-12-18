@@ -10,7 +10,7 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "V*"]
   pull_request:
   workflow_dispatch:
 
@@ -124,7 +124,7 @@ jobs:
       - name: Icona e informazioni sul file (risorse Windows)
         run: |
           # numero di versione nelle proprietà del file (es. tag v1.4.0 -> 1.4.0.0)
-          N=$(git describe --tags --abbrev=0 | sed 's/^v//; s/-.*//')
+          N=$(git describe --tags --abbrev=0 | sed 's/^[vV]//; s/-.*//')
           case "$N" in *.*.*) ;; *.*) N="$N.0" ;; *) N="0.0.0" ;; esac
           sed -i "s/1\.0\.0\.0/$N.0/g; s/\"1\.0\.0\"/\"$N\"/g" winres/winres.json
           grep -n "version\|Version" winres/winres.json

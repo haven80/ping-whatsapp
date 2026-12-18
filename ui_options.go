@@ -51,7 +51,7 @@ type optionsState struct {
 	unreadTop  widget.Clickable
 	noSearch   widget.Clickable
 	noGlass    widget.Clickable
-	titleBar   [4]widget.Clickable
+	titleBar   [5]widget.Clickable
 	trModel    [3]widget.Clickable
 	trLang     [3]widget.Clickable
 	trDl       widget.Clickable
@@ -98,6 +98,18 @@ func (u *UI) applyTheme() {
 	}
 	u.mu.Unlock()
 	look := u.titleLook()
+	if custom := u.Settings().TitleBar == "custom"; custom != u.decoCustom { // solo se cambia
+		u.decoCustom = custom
+		deco := u.decoratedOption()
+		if u.main != nil {
+			u.main.w.Option(deco)
+		}
+		u.mu.Lock()
+		for _, c := range u.chats {
+			c.w.Option(deco)
+		}
+		u.mu.Unlock()
+	}
 	go func() { // fuori dal disegno: sono chiamate verso altre finestre
 		for _, h := range hwnds {
 			ApplyTitleBar(h, look)
@@ -312,7 +324,7 @@ func (m *mainWin) optionsView(gtx C) D {
 		u.Update(func(s *Settings) { s.TrHide = !s.TrHide })
 		u.invalidateAll()
 	}
-	for i, st := range []string{"", "mica", "acrylic", "color"} {
+	for i, st := range []string{"", "mica", "acrylic", "color", "custom"} {
 		if o.titleBar[i].Clicked(gtx) {
 			st := st
 			u.Update(func(s *Settings) { s.TitleBar = st })
@@ -446,6 +458,7 @@ func (m *mainWin) optionsView(gtx C) D {
 									seg(&o.titleBar[1], "Mica", tb == "mica"),
 									seg(&o.titleBar[2], "Acrylic", tb == "acrylic"),
 									seg(&o.titleBar[3], T("Tema"), tb == "color"),
+									seg(&o.titleBar[4], T("In Ping"), tb == "custom"),
 								)
 							})
 						})
@@ -456,6 +469,7 @@ func (m *mainWin) optionsView(gtx C) D {
 							"mica":    T("Prende le tinte dello sfondo del desktop"),
 							"acrylic": T("Vetro smerigliato, lascia intravedere cosa c'è dietro"),
 							"color":   T("Dello stesso colore della testata di Ping"),
+							"custom":  T("Niente barra: pulsanti della finestra dentro Ping, si trascina dalle testate"),
 						}[tb]
 						return layout.Inset{Left: 18, Right: 18, Top: 5}.Layout(gtx, lbl(th, 11.5, p.Faint, d).Layout)
 					}),
