@@ -1,317 +1,320 @@
 <div align="center">
 
-<img src="winres/icon256.png" width="96" alt="Logo di Ping">
+<img src="winres/icon256.png" width="96" alt="Ping logo">
 
 # Ping
 
-**Un client WhatsApp per Windows e Linux leggero, nativo, in stile MSN Messenger.**
+**A lightweight, native WhatsApp client for Windows and Linux, in the style of MSN Messenger.**
 
-Lista contatti compatta, una finestra per ogni conversazione, nessun browser nascosto dentro.
+A compact contact list, one window per conversation, no hidden browser inside.
 
 [![Build](https://github.com/haven80/ping-whatsapp/actions/workflows/build.yml/badge.svg)](https://github.com/haven80/ping-whatsapp/actions/workflows/build.yml)
-[![Ultima versione](https://img.shields.io/github/v/release/haven80/ping-whatsapp?include_prereleases&label=versione&color=1f9d7a)](https://github.com/haven80/ping-whatsapp/releases)
-![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+[![Latest version](https://img.shields.io/github/v/release/haven80/ping-whatsapp?include_prereleases&label=version&color=1f9d7a)](https://github.com/haven80/ping-whatsapp/releases)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-Wayland%20%7C%20X11-FCC624?logo=linux&logoColor=black)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
-[![Licenza GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-blue)](LICENSE)
+[![License GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-[**Scarica**](https://github.com/haven80/ping-whatsapp/releases) · [Funzioni](#funzioni) · [Come si usa](#come-si-usa) · [Privacy](#privacy-e-sicurezza) · [Compilare](#compilare-dai-sorgenti) · [English](#english)
+[**Download**](https://github.com/haven80/ping-whatsapp/releases) · [Features](#features) · [Getting started](#getting-started) · [Privacy](#privacy-and-security) · [Building](#building-from-source) · [🇮🇹 Italiano](README.it.md)
+
+<a href="https://www.paypal.com/paypalme/MassimilianoCassaro"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-00457C?logo=paypal&logoColor=white&style=for-the-badge" alt="Buy me a coffee with PayPal"></a>
 
 <br>
 
-<img src="docs/screenshots/hero.png" alt="Ping: lista delle chat e una conversazione aperta in una finestra separata" width="820">
+<img src="docs/screenshots/hero.png" alt="Ping: the chat list and a conversation open in its own window" width="820">
 
 </div>
 
 ---
 
-## Perché
+## Why
 
-Da fine 2025 WhatsApp per Windows è un involucro della versione web: in pratica un browser nascosto. Ping fa la stessa cosa in un unico `.exe` nativo da ~35 MB, con un'interfaccia che ricorda i messenger di una volta:
+Since late 2025, WhatsApp for Windows has been a wrapper around the web version: in practice, a hidden browser. Ping does the same job in a single native ~35 MB `.exe`, with an interface that recalls the messengers of the old days:
 
-- **una finestra principale stretta** con la lista dei contatti, sempre a portata di mano;
-- **una finestra per ogni chat**, da affiancare e spostare come vuoi;
-- **un'icona nell'area di notifica**: chiudere la finestra non chiude Ping.
+- **a narrow main window** with your contact list, always at hand;
+- **one window per chat**, to place side by side and move around as you like;
+- **an icon in the notification area**: closing the window doesn't quit Ping.
 
-Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e chat affiancate in una sola finestra, con la chat a destra o a sinistra. Ogni finestra si riapre dove l'avevi lasciata, anche su un secondo schermo.
+Prefer everything in one place? Under **Options › Windows** choose **Single**: the list and the chat side by side in one window, with the chat on the right or on the left. Every window reopens where you left it, even on a second screen.
+
+The interface is in **English and Italian**: Ping follows your system language, and you can change it under *Options › Language*.
 
 <div align="center">
-<img src="docs/screenshots/finestra-unica.png" alt="Ping in modalità finestra unica: lista a sinistra e chat a destra" width="820">
-<br><sub>Modalità finestra unica.</sub>
+<img src="docs/screenshots/finestra-unica.png" alt="Ping in single-window mode: list on the left and chat on the right" width="820">
+<br><sub>Single-window mode.</sub>
 </div>
 
 <div align="center">
-<img src="docs/screenshots/dark.png" alt="Ping con il tema scuro" width="820">
+<img src="docs/screenshots/dark.png" alt="Ping with the dark theme" width="820">
 
-<br><sub>Tema chiaro e scuro, automatico o a scelta.</sub>
+<br><sub>Light and dark theme, automatic or your choice.</sub>
 <br><br>
-<img src="docs/screenshots/sfondi.png" alt="Testata con la foto del contatto, sfondi colorati e tema Nero" width="820">
-<br><sub>Testata con la foto del contatto, sfondo Cielo e tema Nero con i puntini.</sub>
+<img src="docs/screenshots/sfondi.png" alt="Chat header with the contact's photo, coloured backgrounds and the Black theme" width="820">
+<br><sub>Chat header with the contact's photo, the Sky background, and the Black theme with dots.</sub>
 </div>
 
-## Funzioni
+## Features
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 💬 Messaggi
-- Testo, emoji a colori e le vecchie emoticon `:)` `;)` `<3` `(y)`
-- **Rispondi** citando un messaggio
-- **Reazioni** rapide o con qualsiasi emoji; passandoci sopra vedi chi le ha messe
-- **Modifica** ed **elimina** (per tutti o solo per te)
-- **Inoltra** fino a 5 chat in un colpo
-- **Sondaggi:** creali dalla graffetta, vota con un clic, guarda chi ha votato cosa
-- **Copia** il testo di un messaggio
-- Spunte di consegna e lettura, "sta scrivendo…" con i puntini animati nella chat, online e ultimo accesso
-- Pulsante per tornare all'ultimo messaggio quando si risale nella chat
+### 💬 Messages
+- Text, colour emoji and the classic emoticons `:)` `;)` `<3` `(y)`
+- **Reply** quoting a message
+- Quick **reactions** or any emoji; hover to see who reacted
+- **Edit** and **delete** (for everyone or just for you)
+- **Forward** to up to 5 chats at once
+- **Polls:** create them from the paperclip, vote with one click, see who voted for what
+- **Copy** a message's text
+- Delivery and read ticks, "typing…" with animated dots in the chat, online and last seen
+- A button to jump back to the latest message when you scroll up
 
 </td>
 <td width="50%" valign="top">
 
-### 🖼️ Contenuti
-- Foto e **sticker** a piena qualità nella chat
-- **GIF animate** direttamente nella conversazione
-- **Vocali e audio si ascoltano dentro Ping**, con forma d'onda, pausa e salto con un clic (niente lettore esterno)
-- Video e documenti (tipo, pagine, dimensione); **tasto destro › Salva con nome…** su foto, video, audio, documenti e sticker
-- Posizioni con mappa, contatti, sondaggi, eventi
-- **Link cliccabili** con anteprima (titolo, descrizione e immagine), anche quando li invii tu
-- Messaggi inoltrati e "visualizza una volta"
+### 🖼️ Content
+- Full-quality photos and **stickers** in the chat
+- **Animated GIFs** right inside the conversation
+- **Voice notes and audio play inside Ping**, with a waveform, pause and click-to-seek (no external player)
+- Videos and documents (type, pages, size); **right-click › Save as…** on photos, videos, audio, documents and stickers
+- Locations with a map, contacts, polls, events
+- **Clickable links** with a preview (title, description and image), also when you send them
+- Forwarded and "view once" messages
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 📎 Inviare
-- Foto e file con la graffetta
-- **Trascina** file da Esplora risorse nella chat
-- **Ctrl+V** per incollare screenshot e immagini
-- Il testo scritto diventa la didascalia
-- Sticker creati al volo da un'immagine o una GIF
-- Ricerca di **GIF e sticker online** (KLIPY)
+### 📎 Sending
+- Photos and files with the paperclip
+- **Drag** files from File Explorer into the chat
+- **Ctrl+V** to paste screenshots and images
+- The text you type becomes the caption
+- Stickers made on the fly from an image or a GIF
+- Search for **GIFs and stickers online** (KLIPY)
 
 </td>
 <td valign="top">
 
-### 👥 Gruppi
-- **Menzioni** con `@`: compare l'elenco dei partecipanti
-- Le menzioni ricevute mostrano il nome, non il numero
-- Nome colorato di chi scrive
-- Clic su foto o nome: **scheda** con foto grande, info, numero e partecipanti
-- Foto di chi scrive accanto ai messaggi (opzionale)
+### 👥 Groups
+- **Mentions** with `@`: the list of participants pops up
+- Mentions you receive show the name, not the number
+- Coloured names for each sender
+- Click a photo or a name: a **card** with a large photo, info, number and participants
+- Sender's photo next to their messages (optional)
 
 </td>
 </tr>
 </table>
 
 <div align="center">
-<img src="docs/screenshots/gruppi-emoji.png" alt="Menzione con @ in un gruppo e pannello delle emoji" width="900">
-<br><sub>Menzioni nei gruppi, con le foto accanto ai messaggi, e il pannello delle emoji.</sub>
+<img src="docs/screenshots/gruppi-emoji.png" alt="An @mention in a group and the emoji panel" width="900">
+<br><sub>Mentions in groups, with photos next to the messages, and the emoji panel.</sub>
 <br><br>
-<img src="docs/screenshots/menu-inoltra.png" alt="Menu del tasto destro su un messaggio e scelta delle chat per l'inoltro" width="900">
-<br><sub>Azioni al passaggio del mouse e col tasto destro; inoltro a più chat.</sub>
+<img src="docs/screenshots/menu-inoltra.png" alt="Right-click menu on a message and picking chats to forward to" width="900">
+<br><sub>Actions on hover and on right-click; forwarding to several chats.</sub>
 <br><br>
-<img src="docs/screenshots/sticker-opzioni-compatta.png" alt="Pannello sticker, opzioni e vista compatta della lista" width="100%">
-<br><sub>Sticker, opzioni, e la vista compatta in stile ICQ (solo nomi e pallino di stato).</sub>
+<img src="docs/screenshots/sticker-opzioni-compatta.png" alt="Sticker panel, options and the compact list view" width="100%">
+<br><sub>Stickers, options, and the compact ICQ-style view (names and status dot only).</sub>
 </div>
 
-### E inoltre
-Ricerca di chat e contatti per nome · **chat fissate in alto** (tasto destro sulla chat, sincronizzate con il telefono) · opzione per avere **le non lette in cima** · opzione per **vedere i messaggi eliminati** da chi li ha scritti · **avviso quando esce una nuova versione** · chat archiviate · conteggio dei non letti · notifiche di Windows con suono e lampeggio sulla barra · chiamate in arrivo segnalate nella chat · una sola istanza alla volta.
+<sub>The screenshots come from the built-in demo, which has Italian conversations.</sub>
 
-## Come si usa
+### And also
+Search chats and contacts by name · **pinned chats** (right-click a chat, synced with your phone) · an option to keep **unread chats on top** · an option to **see messages deleted** by their sender · **a notice when a new version is out** · archived chats · unread counters · Windows notifications with sound and a flashing taskbar button · incoming calls shown in the chat · one instance at a time.
 
-1. **Scarica** `Ping.exe` dalla [pagina delle versioni](https://github.com/haven80/ping-whatsapp/releases) (`Ping-arm64.exe` per i PC con processore ARM). Non serve installarlo.
-2. **Avvialo.** Windows potrebbe mostrare *"Windows ha protetto il PC"*: l'eseguibile non è firmato. Scegli *Ulteriori informazioni › Esegui comunque*.
-3. **Collega il telefono:** su WhatsApp apri *Impostazioni › Dispositivi collegati › Collega un dispositivo* e inquadra il codice QR.
-4. Dopo la sincronizzazione compare la lista delle chat. **Un clic apre la conversazione** in una finestra a sé.
+## Getting started
 
-### Su Linux
+1. **Download** `Ping.exe` from the [releases page](https://github.com/haven80/ping-whatsapp/releases) (`Ping-arm64.exe` for PCs with an ARM processor). No installation needed.
+2. **Run it.** Windows may show *"Windows protected your PC"*: the executable isn't signed. Choose *More info › Run anyway*.
+3. **Link your phone:** in WhatsApp open *Settings › Linked devices › Link a device* and scan the QR code.
+4. After syncing, the chat list appears. **One click opens a conversation** in its own window.
 
-Funziona su Fedora, Bazzite, Ubuntu, Arch e simili, con Wayland o X11 (KDE, GNOME…).
+### On Linux
 
-1. Scarica `ping-linux-x86_64.tar.gz` dalla [pagina delle versioni](https://github.com/haven80/ping-whatsapp/releases) ed estrailo.
-2. Nella cartella `ping-whatsapp` esegui `./install.sh`. Installa solo per il tuo utente, senza `sudo`: va bene anche sui sistemi immutabili come Bazzite e Silverblue.
-3. Apri **Ping** dal menu delle applicazioni e collega il telefono come sopra.
+It works on Fedora, Bazzite, Ubuntu, Arch and similar, with Wayland or X11 (KDE, GNOME…).
 
-Per disinstallarlo: `./install.sh --remove`.
+1. Download `ping-linux-x86_64.tar.gz` from the [releases page](https://github.com/haven80/ping-whatsapp/releases) and extract it.
+2. In the `ping-whatsapp` folder run `./install.sh`. It installs for your user only, without `sudo`: it's fine on immutable systems like Bazzite and Silverblue too.
+3. Open **Ping** from the applications menu and link your phone as above.
 
-Facoltativi, di solito già presenti:
-- **ffmpeg**: GIF animate nella chat e invio di GIF;
-- **wl-clipboard** (Wayland) o **xclip** (X11): incollare immagini e file con Ctrl+V;
-- un'**area di notifica**: KDE ce l'ha; su GNOME serve l'estensione *AppIndicator* (su Bazzite è già attiva). Senza, chiudere la finestra chiude Ping.
+To uninstall: `./install.sh --remove`.
+
+Optional, usually already there:
+- **ffmpeg**: animated GIFs in the chat and sending GIFs;
+- **wl-clipboard** (Wayland) or **xclip** (X11): pasting images and files with Ctrl+V;
+- a **notification area**: KDE has one; on GNOME you need the *AppIndicator* extension (already enabled on Bazzite). Without it, closing the window quits Ping.
 
 > [!TIP]
-> Vuoi vedere com'è senza collegare il tuo numero? Avvia `Ping.exe -demo` (su Linux `ping-whatsapp -demo`): mostra l'interfaccia con conversazioni di prova. Tutte le immagini di questa pagina vengono da lì.
+> Want to see what it looks like without linking your number? Run `Ping.exe -demo` (on Linux `ping-whatsapp -demo`): it shows the interface with sample conversations. All the pictures on this page come from there.
 
-### Scorciatoie e gesti
+### Shortcuts and gestures
 
-| Dove | Azione | Cosa fa |
+| Where | Action | What it does |
 |---|---|---|
-| Campo di testo | `Invio` / `Maiusc+Invio` | Invia / va a capo |
-| Campo di testo | `Ctrl+V` | Incolla testo, immagini o file copiati |
-| Campo di testo | Tasto destro | Taglia · Copia · Incolla · Seleziona tutto |
-| Campo di testo | `@` (nei gruppi) | Elenco dei partecipanti · `↑` `↓` per scegliere, `Invio` o `Tab` per inserire |
-| Campo di testo | `Esc` | Chiude pannelli e menu, annulla risposta o modifica |
-| Messaggio | Passaggio del mouse | Rispondi · Reagisci · Inoltra · Modifica · Elimina |
-| Messaggio | Tasto destro | Menu con tutte le azioni, più *Copia* e *Salva con nome…* per gli allegati |
-| Vocale | Clic sulla forma d'onda | Salta a quel punto |
-| Citazione | Clic | Salta al messaggio originale |
-| Nome in un gruppo | Clic | Apre la chat privata con quella persona |
-| Finestra della chat | Trascina file | Li aggiunge come allegati |
-| Icona nell'area di notifica | Clic destro › *Esci* | Chiude Ping davvero |
+| Text field | `Enter` / `Shift+Enter` | Send / new line |
+| Text field | `Ctrl+V` | Paste copied text, images or files |
+| Text field | Right-click | Cut · Copy · Paste · Select all |
+| Text field | `@` (in groups) | List of participants · `↑` `↓` to choose, `Enter` or `Tab` to insert |
+| Text field | `Esc` | Close panels and menus, cancel a reply or an edit |
+| Message | Hover | Reply · React · Forward · Edit · Delete |
+| Message | Right-click | Menu with every action, plus *Copy* and *Save as…* for attachments |
+| Voice note | Click on the waveform | Jump to that point |
+| Quote | Click | Jump to the original message |
+| Name in a group | Click | Open a private chat with that person |
+| Chat window | Drag files | Add them as attachments |
+| Notification area icon | Right-click › *Quit* | Really quit Ping |
 
-### Opzioni
+### Options
 
-Dall'ingranaggio in alto nella finestra principale:
+From the gear at the top of the main window:
 
-- **Lingua:** italiano o inglese; in automatico segue la lingua del sistema
-- **Tema:** Sistema, Chiaro, Scuro o **Nero** (nero puro, ideale per gli schermi OLED)
-- **Emoji:** stile Google (incluso), Fluent 3D o piatte (Microsoft, come Windows 11) e Twemoji; quelli non inclusi si scaricano una volta, circa 10 MB
-- **Sfondo delle chat:** 11 tinte (Crema, Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta, Salvia, Ardesia, Notte, Nero) oltre a quella del tema, con disegnini, puntini o in tinta unita
-- **Testata della chat:** semplice oppure con la foto del contatto o del gruppo, sfocata (o il suo colore, se non ha foto)
-- **Fascia sfumata in alto** nella lista contatti, attivabile o no
-- **Colori:** 10 temi (Ping, Azzurro, Oceano, Viola, Arancio, Ciliegia, Grafite e i pastello Rosa, Cielo, Menta), ognuno in versione chiara e scura
-- **Finestre:** separate come su MSN, oppure una sola con lista e chat affiancate
-- **Foto profilo nella lista:** spente, la lista diventa compatta in stile ICQ
-- **Foto accanto ai messaggi:** mostra chi scrive, come su MSN
-- **Chat non lette in alto** e **messaggi eliminati visibili**
-- **Suoni, notifiche** e avviso delle nuove versioni
-- **Chiave KLIPY** per cercare GIF e sticker online
-- **Disconnetti questo PC**
+- **Language:** English or Italian; on *Automatic* it follows the system language
+- **Theme:** System, Light, Dark or **Black** (pure black, ideal for OLED screens)
+- **Emoji:** Google style (included), Fluent 3D or flat (Microsoft, as in Windows 11) and Twemoji; the ones not included are downloaded once, about 10 MB
+- **Chat background:** 11 tints (Cream, Sand, Peach, Pink, Lavender, Sky, Mint, Sage, Slate, Night, Black) besides the theme's own, with doodles, dots or plain
+- **Chat header:** plain, or with the contact's or group's photo, blurred (or their colour, if there's no photo)
+- **Gradient band on top** of the contact list, on or off
+- **Colours:** 10 schemes (Ping, Azure, Ocean, Violet, Orange, Cherry, Graphite and the pastel Pink, Sky, Mint), each in a light and a dark version
+- **Windows:** separate as in MSN, or a single one with list and chat side by side
+- **Profile photos in the list:** turned off, the list becomes compact, ICQ style
+- **Photos next to messages:** shows who's writing, as in MSN
+- **Unread chats on top** and **show deleted messages**
+- **Sounds, notifications** and new-version notices
+- **KLIPY key** to search GIFs and stickers online
+- **Log out this PC**
 
-### GIF e sticker online
+### Online GIFs and stickers
 
-Tenor, il servizio di Google, ha chiuso la sua API il 30 giugno 2026. Ping usa **[KLIPY](https://klipy.com)**, lo stesso servizio adottato da WhatsApp: è gratuito ma serve una chiave personale. Creala su [partner.klipy.com](https://partner.klipy.com) e incollala in *Opzioni › GIF e sticker online*. Senza chiave puoi comunque reinviare quelli ricevuti o crearne di nuovi dai file del PC.
+Tenor, Google's service, shut down its API on 30 June 2026. Ping uses **[KLIPY](https://klipy.com)**, the same service WhatsApp adopted: it's free, but you need a personal key. Create one at [partner.klipy.com](https://partner.klipy.com) and paste it under *Options › Online GIFs and stickers*. Without a key you can still resend the ones you received or make new ones from files on your PC.
 
-## Privacy e sicurezza
+## Privacy and security
 
-- **Cifratura end-to-end come WhatsApp ufficiale.** Ping è un normale *dispositivo collegato*: i messaggi vengono cifrati sul PC con il protocollo Signal, e i file con una chiave casuale prima di essere caricati. I server vedono solo dati cifrati.
-- **Nessun server intermedio.** Ping parla direttamente con WhatsApp. L'unico altro servizio contattato è KLIPY, e solo se inserisci una chiave: riceve il testo che cerchi e un identificativo anonimo, mai il contenuto delle chat.
-- **Dati in locale.** Sessione, messaggi e file scaricati stanno in `%APPDATA%\Ping` e **non sono cifrati sul disco**: chi accede al tuo account Windows può leggerli. Per scollegare Ping in qualsiasi momento: *WhatsApp sul telefono › Dispositivi collegati*.
+- **End-to-end encryption, like official WhatsApp.** Ping is an ordinary *linked device*: messages are encrypted on your PC with the Signal protocol, and files with a random key before they're uploaded. The servers only see encrypted data.
+- **No server in between.** Ping talks directly to WhatsApp. The only other service it contacts is KLIPY, and only if you enter a key: it receives what you search for and an anonymous identifier, never the content of your chats.
+- **Data stays local.** Session, messages and downloaded files live in `%APPDATA%\Ping` (on Linux `~/.config/Ping`) and **are not encrypted on disk**: anyone with access to your account can read them. To unlink Ping at any time: *WhatsApp on your phone › Linked devices*.
 
-| File in `%APPDATA%\Ping` | Contenuto |
+| File in `%APPDATA%\Ping` | Contents |
 |---|---|
-| `session.db` | Chiavi del dispositivo collegato |
-| `ping.db` | Chat e messaggi |
-| `media\`, `avatars\` | File scaricati e foto profilo |
-| `settings.json` | Opzioni |
-| `crash.log` | Eventuali errori (Ping prova a proseguire invece di chiudersi) |
+| `session.db` | Linked device keys |
+| `ping.db` | Chats and messages |
+| `media\`, `avatars\` | Downloaded files and profile photos |
+| `settings.json` | Options |
+| `crash.log` | Any errors (Ping tries to keep going instead of closing) |
 
-Cancellando la cartella si riparte da zero.
+Deleting the folder starts from scratch.
 
-## Limiti
+## Limitations
 
-- **Chiamate vocali e video:** compaiono nella chat, ma si rispondono dal telefono.
-- **Non ancora supportati:** registrazione di vocali, stati.
-- **Sondaggi arrivati prima di collegare Ping:** si vedono con i voti, ma per votare serve il telefono (la chiave per cifrare il voto ce l'ha solo lui).
-- **Video normali:** si aprono nel lettore del sistema. Le GIF invece si animano nella chat.
-- **Audio M4A/AAC:** su Windows li decodifica il sistema, su Linux serve ffmpeg (i vocali di WhatsApp, in Opus, funzionano sempre).
-- **Su Linux:** niente trascinamento di file nella chat (usa la graffetta o Ctrl+V) e le finestre non ricordano la posizione: su Wayland la decide il desktop.
+- **Voice and video calls:** they show up in the chat, but you answer them on your phone.
+- **Not supported yet:** recording voice notes, status updates.
+- **Polls that arrived before Ping was linked:** you see them with their votes, but you need your phone to vote (only the phone has the key to encrypt the vote).
+- **Regular videos:** they open in the system player. GIFs, on the other hand, play in the chat.
+- **M4A/AAC audio:** on Windows the system decodes it; on Linux you need ffmpeg (WhatsApp voice notes, in Opus, always work).
+- **On Linux:** no dragging files into the chat (use the paperclip or Ctrl+V), and windows don't remember their position: on Wayland the desktop decides it.
 
 > [!WARNING]
-> **Ping non è un prodotto WhatsApp né Meta, e non è affiliato a loro.** Usare un client non ufficiale va contro i termini di servizio di WhatsApp. Per un uso personale normale i blocchi sono rari, ma il rischio non è zero e riguarda il tuo numero vero. Se vuoi provarlo con prudenza, inizia con un numero secondario.
+> **Ping is not a WhatsApp or Meta product, and is not affiliated with them.** Using an unofficial client goes against WhatsApp's terms of service. For normal personal use bans are rare, but the risk isn't zero and it concerns your real number. If you want to try it carefully, start with a secondary number.
 
-## Domande frequenti
+## FAQ
 
 <details>
-<summary><b>Il QR è scaduto, cosa faccio?</b></summary>
+<summary><b>The QR code expired, what do I do?</b></summary>
 
-Premi *Nuovo codice* nella finestra di Ping e inquadra quello nuovo.
+Press *New code* in Ping's window and scan the new one.
 </details>
 
 <details>
-<summary><b>Dove sono finiti i messaggi vecchi?</b></summary>
+<summary><b>Where did my old messages go?</b></summary>
 
-Alla prima connessione il telefono invia a Ping solo la cronologia recente, come succede con WhatsApp Web, e Ping ne conserva gli ultimi 60 messaggi per chat. Da quel momento in poi i messaggi nuovi arrivano tutti e restano salvati.
+On the first connection your phone only sends Ping the recent history, as with WhatsApp Web, and Ping keeps the last 60 messages per chat. From then on, every new message arrives and stays saved.
 </details>
 
 <details>
-<summary><b>Ho chiuso la finestra ma Ping è ancora attivo</b></summary>
+<summary><b>I closed the window but Ping is still running</b></summary>
 
-È voluto: resta nell'area di notifica per farti arrivare i messaggi. Per chiuderlo davvero: clic destro sull'icona › *Esci*.
+That's on purpose: it stays in the notification area so your messages keep arriving. To really quit: right-click the icon › *Quit*.
 </details>
 
 <details>
-<summary><b>Qualcosa non funziona</b></summary>
+<summary><b>Something doesn't work</b></summary>
 
-Apri una [segnalazione](https://github.com/haven80/ping-whatsapp/issues) allegando, se c'è, il file `%APPDATA%\Ping\crash.log`. Prima di pubblicarlo, controlla che non contenga informazioni personali.
+Open an [issue](https://github.com/haven80/ping-whatsapp/issues) and attach the `%APPDATA%\Ping\crash.log` file, if there is one. Before posting it, check that it doesn't contain personal information.
 </details>
 
-## Compilare dai sorgenti
+## Building from source
 
-Ping è scritto in **Go**. Per Windows non serve cgo: si compila da qualsiasi sistema.
+Ping is written in **Go**. The Windows build needs no cgo: you can build it from any system.
 
 ```bash
 git clone https://github.com/haven80/ping-whatsapp.git
 cd ping-whatsapp
-go run github.com/tc-hib/go-winres@latest make --arch amd64      # icona e informazioni sul file
+go run github.com/tc-hib/go-winres@latest make --arch amd64      # icon and file information
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ping.exe .
 ```
 
-Per Linux servono gcc e le librerie di sviluppo di Wayland, X11 ed EGL. Su Fedora:
+On Linux you need gcc and the Wayland, X11 and EGL development libraries. On Fedora:
 
 ```bash
 sudo dnf install gcc pkg-config wayland-devel libX11-devel libxkbcommon-x11-devel mesa-libGLES-devel mesa-libEGL-devel libXcursor-devel vulkan-headers
 go build -trimpath -ldflags "-s -w" -o ping-whatsapp .
 ```
 
-Su Bazzite conviene compilare dentro un contenitore Fedora (`distrobox create -i fedora` e poi `distrobox enter fedora`).
+On Bazzite it's easiest to build inside a Fedora container (`distrobox create -i fedora`, then `distrobox enter fedora`).
 
-**Con GitHub Actions** ([`.github/workflows/build.yml`](.github/workflows/build.yml)):
+**With GitHub Actions** ([`.github/workflows/build.yml`](.github/workflows/build.yml)):
 
-1. a ogni push vengono eseguiti controlli e test su Windows e su Linux;
-2. se passano, Ping viene compilato per Windows (x64 e ARM64) e per Linux (x86_64);
-3. i file si scaricano da *Actions › Artifacts*.
+1. every push runs checks and tests on Windows and Linux;
+2. if they pass, Ping is built for Windows (x64 and ARM64) and Linux (x86_64);
+3. the files can be downloaded from *Actions › Artifacts*.
 
-Un tag `v*` (per esempio `git tag v1.0.0 && git push --tags`) pubblica una Release con gli eseguibili già allegati.
+A `v*` tag (for example `git tag v1.0.0 && git push --tags`) publishes a Release with the executables attached.
 
 <details>
-<summary><b>Com'è fatto</b></summary>
+<summary><b>How it's made</b></summary>
 
-| Parte | Tecnologia |
+| Part | Technology |
 |---|---|
-| Protocollo WhatsApp | [whatsmeow](https://github.com/tulir/whatsmeow), lo stesso usato dai bridge mautrix per Matrix |
-| Interfaccia | [Gio](https://gioui.org), interfaccia nativa disegnata sulla GPU |
-| Archivio locale | SQLite in Go puro ([modernc.org/sqlite](https://gitlab.com/cznic/sqlite)) |
-| Video e GIF | Media Foundation su Windows (niente ffmpeg), ffmpeg su Linux |
-| Audio | [gopus](https://github.com/thesyncim/gopus) per i vocali Opus, [go-mp3](https://github.com/hajimehoshi/go-mp3), uscita con [oto](https://github.com/ebitengine/oto): tutto in Go |
-| Sticker WebP | [nativewebp](https://github.com/HugoSmits86/nativewebp) |
-| Integrazione con Windows | API Win32: area di notifica, appunti, trascinamento, notifiche |
-| Integrazione con Linux | D-Bus: notifiche, area di notifica ([systray](https://github.com/fyne-io/systray)), portale per scegliere i file, tema chiaro/scuro |
+| WhatsApp protocol | [whatsmeow](https://github.com/tulir/whatsmeow), the same library used by the mautrix bridges for Matrix |
+| Interface | [Gio](https://gioui.org), a native GPU-drawn interface |
+| Local storage | Pure-Go SQLite ([modernc.org/sqlite](https://gitlab.com/cznic/sqlite)) |
+| Video and GIFs | Media Foundation on Windows (no ffmpeg), ffmpeg on Linux |
+| Audio | [gopus](https://github.com/thesyncim/gopus) for Opus voice notes, [go-mp3](https://github.com/hajimehoshi/go-mp3), output through [oto](https://github.com/ebitengine/oto): all in Go |
+| WebP stickers | [nativewebp](https://github.com/HugoSmits86/nativewebp) |
+| Windows integration | Win32 APIs: notification area, clipboard, drag and drop, notifications |
+| Linux integration | D-Bus: notifications, notification area ([systray](https://github.com/fyne-io/systray)), file chooser portal, light/dark theme |
 
 </details>
 
-## English
+## Support the project
 
-Ping is a lightweight, native WhatsApp client for Windows and Linux in the style of MSN Messenger: a compact contact list, one window per conversation (or a single window, if you prefer) and no hidden browser inside. It uses a few dozen MB of RAM instead of the hundreds of the official app.
+Ping is free and open source, and I build it in my spare time. If it's useful to you and you'd like to say thanks, you can [buy me a coffee with PayPal](https://www.paypal.com/paypalme/MassimilianoCassaro). It's never required: a star on the repository or a bug report help just as much.
 
-- **The interface is available in English.** It follows the system language automatically; you can also pick it under Options › Language.
-- Text, emoji, photos, videos, GIFs, stickers, voice notes with a built-in player, documents, polls, replies, reactions, forwarding, editing and deleting, @mentions, link previews.
-- Themes (light, dark, pure black), 10 colour schemes, 11 chat backgrounds, chat header with the contact's photo, 4 emoji styles.
-- Link it like WhatsApp Web: Settings › Linked devices › Link a device, then scan the QR code.
+<p align="center">
+<a href="https://www.paypal.com/paypalme/MassimilianoCassaro"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-00457C?logo=paypal&logoColor=white&style=for-the-badge" alt="Buy me a coffee with PayPal"></a>
+</p>
 
-Download it from [Releases](https://github.com/haven80/ping-whatsapp/releases): `Ping.exe` for Windows (no installation needed), `ping-linux-x86_64.tar.gz` for Linux (run `./install.sh`).
+## Credits and licenses
 
-## Crediti e licenze
+Ping is free software, released under the **GNU GPL v3** license (see [LICENSE](LICENSE)). It uses these libraries, which keep their own licenses:
 
-Ping è software libero, distribuito con licenza **GNU GPL v3** (vedi [LICENSE](LICENSE)). Usa queste librerie, che mantengono le proprie licenze:
-
-| Libreria | Licenza |
+| Library | License |
 |---|---|
 | [whatsmeow](https://github.com/tulir/whatsmeow) | Mozilla Public License 2.0 |
 | [Gio](https://gioui.org) | MIT / Unlicense |
 | [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) | BSD |
 | [nativewebp](https://github.com/HugoSmits86/nativewebp), [go-qrcode](https://github.com/skip2/go-qrcode) | MIT |
-| [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) | SIL Open Font License (vedi `fonts/`) |
-| [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (icone su Linux) | MIT (vedi `fonts/`) |
-| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (stile emoji facoltativo) | MIT |
-| [Twemoji](https://github.com/jdecked/twemoji) (stile emoji facoltativo), © Twitter e collaboratori | CC-BY 4.0 |
+| [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) | SIL Open Font License (see `fonts/`) |
+| [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (icons on Linux) | MIT (see `fonts/`) |
+| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (optional emoji style) | MIT |
+| [Twemoji](https://github.com/jdecked/twemoji) (optional emoji style), © Twitter and contributors | CC-BY 4.0 |
 | [systray](https://github.com/fyne-io/systray), [godbus](https://github.com/godbus/dbus) | Apache 2.0 / BSD |
 | [gopus](https://github.com/thesyncim/gopus), [go-mp3](https://github.com/hajimehoshi/go-mp3), [oto](https://github.com/ebitengine/oto) | BSD-3 / Apache 2.0 |
 
-WhatsApp è un marchio di WhatsApp LLC. Ping è un progetto indipendente e non è collegato, approvato o sponsorizzato da WhatsApp o Meta.
+WhatsApp is a trademark of WhatsApp LLC. Ping is an independent project and is not affiliated with, endorsed or sponsored by WhatsApp or Meta.
 
 <div align="center">
-<sub>Fatto da <a href="https://github.com/haven80">HaVeN80</a></sub>
+<sub>Made by <a href="https://github.com/haven80">HaVeN80</a></sub>
 </div>
