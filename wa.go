@@ -238,6 +238,9 @@ func (b *Backend) connect() {
 	}
 	b.cli = whatsmeow.NewClient(dev, waLog.Noop)
 	b.cli.EnableAutoReconnect = true
+	// dopo tanto tempo spento WhatsApp rimanda lo stato completo (chat lette, fissate, archiviate):
+	// servono gli eventi anche in quel caso, o le chat lette altrove resterebbero da leggere
+	b.cli.EmitAppStateEventsOnFullSync = true
 	b.cli.AddEventHandler(func(e any) {
 		defer func() {
 			if r := recover(); r != nil {
@@ -472,9 +475,21 @@ func (b *Backend) handle(evt any) {
 			b.reloadChats("")
 		}
 	case *events.MarkChatAsRead:
-		if e.Action != nil && e.Action.GetRead() {
-			b.db.MarkRead(b.norm(e.JID).String())
-			b.reloadChats("")
+		if e.Action == nil {
+			break
+		}
+		chat := b.norm(e.JID).String()
+		if !e.Action.GetRead() { // segnata "da leggere" a mano sul telefono
+			b.db.MarkUnreadFlag(chat)
+			b.reloadChats(chat)
+			break
+		}
+		ts := e.Action.GetMessageRange().GetLastMessageTimestamp()
+		if ts <= 0 || e.Timestamp.Unix() > ts {
+			ts = e.Timestamp.Unix()
+		}
+		if b.db.MarkReadUpTo(chat, ts) {
+			b.reloadChats(chat)
 		}
 	}
 }
@@ -795,9 +810,16 @@ func (b *Backend) onReceipt(e *events.Receipt) {
 		}
 		b.db.SetStatus(chat, e.MessageIDs, StRead)
 	case types.ReceiptTypeReadSelf:
-		// letto dal telefono
-		b.db.MarkRead(chat)
-		b.reloadChats(chat)
+		// letto su un altro dispositivo (telefono o un altro PC): letti i messaggi fino a quel
+		// momento, anche quelli che arriveranno dopo (alla riaccensione l'ordine non è garantito)
+		ts := e.Timestamp.Unix()
+		changed := b.db.MarkReadUpTo(chat, ts)
+		if raw := e.Chat.ToNonAD().String(); raw != chat { // indirizzo anonimo (LID) non ancora risolto
+			changed = b.db.MarkReadUpTo(raw, ts) || changed
+		}
+		if changed {
+			b.reloadChats(chat)
+		}
 		return
 	default:
 		return
@@ -813,6 +835,11 @@ func (b *Backend) MarkRead(jid string) {
 	if len(refs) == 0 {
 		return
 	}
+	var last int64
+	for _, r := range refs {
+		last = max(last, r.Time.Unix())
+	}
+	b.db.SetReadMark(jid, last)
 	b.reloadChats(jid)
 	chat, err := types.ParseJID(jid)
 	if err != nil || b.cli == nil {

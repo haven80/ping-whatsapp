@@ -119,6 +119,9 @@ CREATE TABLE IF NOT EXISTS reactions(
   voter_name TEXT NOT NULL DEFAULT '', options TEXT NOT NULL DEFAULT '[]', ts INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY(chat, poll_id, voter))`)
 	db.Exec("ALTER TABLE chats ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0") // quando è stata fissata (0 = no)
+	// fin dove è stata letta ogni chat (su qualunque dispositivo): i messaggi più vecchi che
+	// arrivano dopo, per esempio alla riaccensione del PC, si salvano già letti
+	db.Exec(`CREATE TABLE IF NOT EXISTS readmarks(chat TEXT PRIMARY KEY, ts INTEGER NOT NULL)`)
 	return &Store{db: db}, nil
 }
 
@@ -164,6 +167,12 @@ func (s *Store) SetArchived(jid string, a bool) {
 func (s *Store) AddMessage(m *Message) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if m.Unread && !m.FromMe {
+		var rt int64
+		if s.db.QueryRow(`SELECT ts FROM readmarks WHERE chat=?`, m.Chat).Scan(&rt) == nil && m.Time.Unix() <= rt {
+			m.Unread = false // già letto altrove prima che arrivasse qui
+		}
+	}
 	res, err := s.db.Exec(`INSERT OR IGNORE INTO messages(chat,id,sender,sender_name,from_me,ts,text,kind,status,thumb,media,file_name,unread,
 		quote_id,quote_sender,quote_text,extra,media_path)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -235,7 +244,8 @@ func (s *Store) MarkLastUnread(chat string, n int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.db.Exec(`UPDATE messages SET unread=1 WHERE chat=? AND from_me=0 AND id IN
-		(SELECT id FROM messages WHERE chat=? AND from_me=0 ORDER BY ts DESC LIMIT ?)`, chat, chat, n)
+		(SELECT id FROM messages WHERE chat=? AND from_me=0 ORDER BY ts DESC LIMIT ?)
+		AND ts > COALESCE((SELECT ts FROM readmarks WHERE chat=?), 0)`, chat, chat, n, chat)
 	s.db.Exec(`UPDATE chats SET unread=? WHERE jid=?`, n, chat)
 }
 
@@ -430,4 +440,42 @@ func (s *Store) PollOptions(chat, id string) []string {
 		return nil
 	}
 	return decodeExtra(extra).Options
+}
+
+// MarkReadUpTo: la chat è stata letta (su un altro dispositivo) fino a ts. Segna letti i messaggi
+// fino a quel momento, ricorda il punto per quelli che arriveranno dopo e ricalcola i non letti.
+// Restituisce true se è cambiato qualcosa.
+func (s *Store) MarkReadUpTo(chat string, ts int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.db.Exec(`INSERT INTO readmarks(chat, ts) VALUES(?, ?)
+		ON CONFLICT(chat) DO UPDATE SET ts=MAX(ts, excluded.ts)`, chat, ts)
+	res, err := s.db.Exec(`UPDATE messages SET unread=0 WHERE chat=? AND unread=1 AND from_me=0 AND ts<=?`, chat, ts)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	var left, cur int
+	s.db.QueryRow(`SELECT COUNT(*) FROM messages WHERE chat=? AND unread=1 AND from_me=0`, chat).Scan(&left)
+	s.db.QueryRow(`SELECT unread FROM chats WHERE jid=?`, chat).Scan(&cur)
+	if n > 0 || left < cur {
+		s.db.Exec(`UPDATE chats SET unread=? WHERE jid=?`, left, chat)
+		return true
+	}
+	return false
+}
+
+// SetReadMark ricorda che la chat è stata letta fino a ts (letta qui, su questo PC).
+func (s *Store) SetReadMark(chat string, ts int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.db.Exec(`INSERT INTO readmarks(chat, ts) VALUES(?, ?)
+		ON CONFLICT(chat) DO UPDATE SET ts=MAX(ts, excluded.ts)`, chat, ts)
+}
+
+// MarkUnreadFlag: la chat è stata segnata "da leggere" sul telefono (almeno 1 non letto).
+func (s *Store) MarkUnreadFlag(chat string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.db.Exec(`UPDATE chats SET unread=MAX(unread, 1) WHERE jid=?`, chat)
 }
