@@ -29,7 +29,7 @@ A compact contact list, one window per conversation, no hidden browser inside.
 
 ## Why
 
-Since late 2025, WhatsApp for Windows has been a wrapper around the web version: in practice, a hidden browser. Ping does the same job in a single native ~35 MB `.exe`, with an interface that recalls the messengers of the old days:
+Since late 2025, WhatsApp for Windows has been a wrapper around the web version: in practice, a hidden browser. Ping does the same job in a single native ~45 MB `.exe`, with an interface that recalls the messengers of the old days:
 
 - **a narrow main window** with your contact list, always at hand;
 - **one window per chat**, to place side by side and move around as you like;

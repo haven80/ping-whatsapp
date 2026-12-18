@@ -29,7 +29,7 @@ Lista contatti compatta, una finestra per ogni conversazione, nessun browser nas
 
 ## Perché
 
-Da fine 2025 WhatsApp per Windows è un involucro della versione web: in pratica un browser nascosto. Ping fa la stessa cosa in un unico `.exe` nativo da ~35 MB, con un'interfaccia che ricorda i messenger di una volta:
+Da fine 2025 WhatsApp per Windows è un involucro della versione web: in pratica un browser nascosto. Ping fa la stessa cosa in un unico `.exe` nativo da ~45 MB, con un'interfaccia che ricorda i messenger di una volta:
 
 - **una finestra principale stretta** con la lista dei contatti, sempre a portata di mano;
 - **una finestra per ogni chat**, da affiancare e spostare come vuoi;
