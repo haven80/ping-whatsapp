@@ -157,8 +157,8 @@ Facoltativi, di solito già presenti:
 | Campo di testo | Tasto destro | Taglia · Copia · Incolla · Seleziona tutto |
 | Campo di testo | `@` (nei gruppi) | Elenco dei partecipanti · `↑` `↓` per scegliere, `Invio` o `Tab` per inserire |
 | Campo di testo | `Esc` | Chiude pannelli e menu, annulla risposta o modifica |
-| Messaggio | Passaggio del mouse | Rispondi · Reagisci · Inoltra · Modifica · Elimina |
-| Messaggio | Tasto destro | Menu con tutte le azioni, più *Copia* e *Salva con nome…* per gli allegati |
+| Messaggio | Passaggio del mouse › **⋯** | Menu con reazioni rapide, Rispondi, Inoltra, Copia, Salva con nome…, Modifica, Info messaggio, Elimina |
+| Messaggio | Tasto destro | Lo stesso menu, dove hai cliccato |
 | Vocale | Clic sulla forma d'onda | Salta a quel punto |
 | Citazione | Clic | Salta al messaggio originale |
 | Nome in un gruppo | Clic | Apre la chat privata con quella persona |

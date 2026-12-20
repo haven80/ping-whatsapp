@@ -75,12 +75,7 @@ func (cw *chatWin) bubbleRow(gtx C, r chatRow) D {
 			break
 		}
 		if pe, ok := ev.(pointer.Event); ok && pe.Buttons.Contain(pointer.ButtonSecondary) && canAct {
-			cw.reactFor, cw.deleteFor = "", ""
-			if cw.menuFor == m.ID {
-				cw.menuFor = ""
-			} else {
-				cw.menuFor = m.ID
-			}
+			cw.openMsgMenu(m, true, pe.Position.Round())
 		}
 	}
 	return layout.Inset{Top: top}.Layout(gtx, func(gtx C) D {
@@ -127,30 +122,40 @@ func (cw *chatWin) bubbleRow(gtx C, r chatRow) D {
 							}
 							st.Pop()
 						}
-						// azioni al passaggio del mouse
-						if canAct && (hv.Hovered() || cw.reactFor == m.ID || cw.deleteFor == m.ID || cw.menuFor == m.ID) {
-							bw := dp(gtx, 28)
-							gapX := dp(gtx, 6)
-							n := cw.actionCount(m)
-							total := n*bw + (n-1)*dp(gtx, 4)
-							bx := x + d.Size.X + gapX
+						// pulsante "⋯" accanto alla bolla (dalla parte del centro), mai sopra il testo
+						bw, gapX := dp(gtx, 26), dp(gtx, 6)
+						bx := x + d.Size.X + gapX
+						if m.FromMe {
+							bx = x - gapX - bw
+						}
+						if bx < 0 || bx+bw > full { // senza spazio di fianco: sul bordo esterno, in alto
 							if m.FromMe {
-								bx = x - gapX - total
+								bx = max(0, x-bw/2)
+							} else {
+								bx = min(full-bw, x+d.Size.X-bw/2)
 							}
-							by := max(0, min(d.Size.Y-bw, dp(gtx, 4)))
-							if bx < 0 || bx+total > full {
-								// non c'è spazio di fianco (messaggio lungo): sopra l'angolo esterno della bolla
-								by = -dp(gtx, 6)
-								if m.FromMe {
-									bx = x - dp(gtx, 4)
-								} else {
-									bx = x + d.Size.X - total + dp(gtx, 4)
-								}
-								bx = max(0, min(bx, full-total))
-							}
+						}
+						by := dp(gtx, 2)
+						open := cw.menuFor == m.ID
+						if canAct && (hv.Hovered() || open || cw.reactFor == m.ID || cw.deleteFor == m.ID) {
 							st := op.Offset(image.Pt(bx, by)).Push(gtx.Ops)
-							cw.actionButtons(gtx, m)
+							cw.moreButton(gtx, m, open)
 							st.Pop()
+						}
+						if open && cw.mm != nil && !cw.ghost {
+							// punto d'aggancio del menu, nelle coordinate della riga
+							mm := cw.mm
+							if mm.byPtr {
+								mm.anchor = image.Pt(mm.pt.X, mm.pt.Y+dp(gtx, float32(top)))
+							} else {
+								mm.anchor = image.Pt(dp(gtx, 12)+bx+bw/2, dp(gtx, float32(top))+by+bw)
+								if m.FromMe {
+									mm.anchor.X = dp(gtx, 12) + bx + bw
+								} else {
+									mm.anchor.X = dp(gtx, 12) + bx
+								}
+							}
+							mm.elem, mm.seen = cw.curElem, true
 						}
 						return D{Size: image.Pt(full, d.Size.Y)}
 					})
@@ -161,8 +166,6 @@ func (cw *chatWin) bubbleRow(gtx C, r chatRow) D {
 						return cw.reactionBar(gtx, m)
 					case cw.deleteFor == m.ID:
 						return cw.deleteBar(gtx, m)
-					case cw.menuFor == m.ID:
-						return cw.menuBar(gtx, m)
 					}
 					return D{}
 				}),
@@ -188,167 +191,6 @@ func (cw *chatWin) rowTag(id string) *rowTagT {
 		cw.rowTags[id] = t
 	}
 	return t
-}
-
-// menuBar: azioni con il nome scritto (aperto col tasto destro sul messaggio).
-func (cw *chatWin) menuBar(gtx C, m *Message) D {
-	th, p := cw.th, cw.pal
-	msg := m
-	side := unit.Dp(12)
-	if cw.set.ChatPhotos {
-		side += 38
-	}
-	chip := func(key, glyph, label string, col color.NRGBA, action func()) layout.Widget {
-		cl := cw.click(key+m.ID, func() {
-			cw.menuFor = ""
-			action()
-		})
-		return func(gtx C) D {
-			return layout.Inset{Right: 6, Bottom: 5}.Layout(gtx, func(gtx C) D {
-				return cl.Layout(gtx, func(gtx C) D {
-					pointer.CursorPointer.Add(gtx.Ops)
-					mc := op.Record(gtx.Ops)
-					d := layout.Inset{Left: 10, Right: 12, Top: 6, Bottom: 6}.Layout(gtx, func(gtx C) D {
-						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-							layout.Rigid(func(gtx C) D {
-								if glyph == "" {
-									return lbl(th, 12, col, "🙂").Layout(gtx)
-								}
-								ic := col
-								if col == p.Text {
-									ic = p.Accent
-								}
-								return icon(th, 11, ic, glyph).Layout(gtx)
-							}),
-							layout.Rigid(layout.Spacer{Width: 6}.Layout),
-							layout.Rigid(one(bold(lbl(th, 12, col, label))).Layout),
-						)
-					})
-					call := mc.Stop()
-					r := image.Rectangle{Max: d.Size}
-					rad := d.Size.Y / 2
-					a := uint8(0x18)
-					if p.Dark {
-						a = 0x50
-					}
-					fillRRect(gtx, argb(0x000000, a), r.Add(image.Pt(0, dp(gtx, 1))), rad)
-					bg := p.Surface
-					if cl.Hovered() {
-						bg = mixColor(p.Surface, p.Accent, 0.12)
-					}
-					fillRRect(gtx, bg, r, rad)
-					call.Add(gtx.Ops)
-					return d
-				})
-			})
-		}
-	}
-	items := []layout.Widget{
-		chip("m-reply:", "\uE97A", T("Rispondi"), p.Text, func() { cw.startReply(msg) }),
-		chip("m-react:", "", T("Reagisci"), p.Text, func() { cw.reactFor = msg.ID }),
-	}
-	if cw.u.be.CanForward(m) {
-		items = append(items, chip("m-fwd:", icForward, T("Inoltra"), p.Text, func() { cw.startForward(msg) }))
-	}
-	if canSave(m) {
-		items = append(items, chip("m-save:", "\uE74E", T("Salva con nome…"), p.Text, func() { cw.saveAttachment(msg) }))
-	}
-	if text := cleanEdited(msg.Text); strings.TrimSpace(text) != "" && m.Kind != KAudio && m.Kind != KSticker {
-		items = append(items, chip("m-copy:", icCopy, T("Copia"), p.Text, func() { cw.copyText = text }))
-	}
-	if m.Kind == KAudio { // vocale trascritto: si copia la trascrizione
-		if text, st, _ := Transcript(m.Chat, m.ID); st == trDone && text != "…" {
-			items = append(items, chip("m-copy:", icCopy, T("Copia la trascrizione"), p.Text, func() { cw.copyText = text }))
-		}
-	}
-	if CanEdit(m) {
-		items = append(items, chip("m-edit:", "\uE70F", T("Modifica"), p.Text, func() { cw.startEdit(msg) }))
-	}
-	if m.FromMe && !m.Deleted {
-		items = append(items, chip("m-info:", icInfo, T("Info"), p.Text, func() { cw.openMsgInfo(msg) }))
-	}
-	items = append(items, chip("m-del:", "\uE74D", T("Elimina"), p.Danger, func() { cw.deleteFor = msg.ID }))
-	return layout.Inset{Left: side, Right: side, Top: 4, Bottom: 2}.Layout(gtx, func(gtx C) D {
-		mc := op.Record(gtx.Ops)
-		g := gtx
-		g.Constraints.Min = image.Point{}
-		d := flowLayout(g, items, m.FromMe)
-		call := mc.Stop()
-		x := 0
-		if m.FromMe {
-			x = max(0, gtx.Constraints.Max.X-d.Size.X)
-		}
-		st := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
-		call.Add(gtx.Ops)
-		st.Pop()
-		return D{Size: image.Pt(gtx.Constraints.Max.X, d.Size.Y)}
-	})
-}
-
-func roundBtn(gtx C, th *material.Theme, p Pal, cl *widget.Clickable, w layout.Widget) D {
-	return cl.Layout(gtx, func(gtx C) D {
-		pointer.CursorPointer.Add(gtx.Ops)
-		s := dp(gtx, 28)
-		r := image.Rectangle{Max: image.Pt(s, s)}
-		bg := p.Surface
-		if cl.Hovered() {
-			bg = p.Hover
-		}
-		fillCircle(gtx, p.Divider, r.Inset(-1))
-		fillCircle(gtx, bg, r)
-		g := gtx
-		g.Constraints = layout.Exact(r.Max)
-		layout.Center.Layout(g, w)
-		return D{Size: r.Max}
-	})
-}
-
-func (cw *chatWin) actionButtons(gtx C, m *Message) D {
-	th, p := cw.th, cw.pal
-	msg := m
-	var btns []layout.FlexChild
-	addBtn := func(cl *widget.Clickable, w layout.Widget) {
-		if len(btns) > 0 {
-			btns = append(btns, layout.Rigid(layout.Spacer{Width: 4}.Layout))
-		}
-		btns = append(btns, layout.Rigid(func(gtx C) D { return roundBtn(gtx, th, p, cl, w) }))
-	}
-	addBtn(cw.click("reply:"+m.ID, func() { cw.startReply(msg) }), icon(th, 12, p.Muted, "\uE97A").Layout)
-	addBtn(cw.click("react:"+m.ID, func() {
-		cw.deleteFor = ""
-		if cw.reactFor == msg.ID {
-			cw.reactFor = ""
-		} else {
-			cw.reactFor = msg.ID
-		}
-	}), lbl(th, 13, p.Text, "🙂").Layout)
-	if cw.u.be.CanForward(m) {
-		addBtn(cw.click("fwd:"+m.ID, func() { cw.startForward(msg) }), icon(th, 12, p.Muted, icForward).Layout)
-	}
-	if CanEdit(m) {
-		addBtn(cw.click("edit:"+m.ID, func() { cw.startEdit(msg) }), icon(th, 12, p.Muted, "\uE70F").Layout)
-	}
-	addBtn(cw.click("del:"+m.ID, func() {
-		cw.reactFor = ""
-		if cw.deleteFor == msg.ID {
-			cw.deleteFor = ""
-		} else {
-			cw.deleteFor = msg.ID
-		}
-	}), icon(th, 12, p.Muted, "\uE74D").Layout)
-	return layout.Flex{}.Layout(gtx, btns...)
-}
-
-// actionCount: quanti pulsanti mostra actionButtons (per calcolarne la larghezza).
-func (cw *chatWin) actionCount(m *Message) int {
-	n := 3
-	if CanEdit(m) {
-		n++
-	}
-	if cw.u.be.CanForward(m) {
-		n++
-	}
-	return n
 }
 
 // deleteBar: conferma della cancellazione sotto il messaggio.

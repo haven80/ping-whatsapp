@@ -69,6 +69,8 @@ type chatWin struct {
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
+	mm         *msgMenuState      // menu del messaggio aperto
+	curElem    int                // elemento dell\'elenco che si sta disegnando
 	info       *msgInfoState      // Info messaggio aperto
 	cap        captionBtns        // pulsanti della finestra (barra del titolo integrata)
 	capReserve bool               // la testata lascia spazio a destra ai pulsanti
@@ -352,7 +354,7 @@ func (cw *chatWin) layout(gtx C) D {
 			case cw.info != nil:
 				cw.info = nil
 			case cw.menuFor != "":
-				cw.menuFor = ""
+				cw.closeMsgMenu()
 			case cw.reactFor != "":
 				cw.reactFor = ""
 			case cw.deleteFor != "":
@@ -772,12 +774,17 @@ func (cw *chatWin) messages(gtx C) D {
 		top = 1
 	}
 	cw.elemH = map[int]int{}
+	if cw.mm != nil {
+		cw.mm.seen = false
+	}
 	d := ls.Layout(gtx, len(cw.rows)+1+top, func(gtx C, i int) D {
 		cw.elemCs = gtx.Constraints
+		cw.curElem = i
 		d := cw.listElem(gtx, i-top, typing, pres)
 		cw.elemH[i] = d.Size.Y
 		return d
 	})
+	cw.drawMsgMenu(gtx, d.Size)
 	if cw.list.Position.BeforeEnd && len(cw.rows) > 0 {
 		cw.downButton(gtx, d.Size)
 	}

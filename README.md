@@ -161,8 +161,8 @@ Optional, usually already there:
 | Text field | Right-click | Cut · Copy · Paste · Select all |
 | Text field | `@` (in groups) | List of participants · `↑` `↓` to choose, `Enter` or `Tab` to insert |
 | Text field | `Esc` | Close panels and menus, cancel a reply or an edit |
-| Message | Hover | Reply · React · Forward · Edit · Delete |
-| Message | Right-click | Menu with every action, plus *Copy* and *Save as…* for attachments |
+| Message | Hover › **⋯** | Menu with quick reactions, Reply, Forward, Copy, Save as…, Edit, Message info, Delete |
+| Message | Right-click | The same menu, where you clicked |
 | Voice note | Click on the waveform | Jump to that point |
 | Quote | Click | Jump to the original message |
 | Name in a group | Click | Open a private chat with that person |
