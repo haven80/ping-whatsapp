@@ -525,3 +525,36 @@ func (s *Store) Receipts(chat, id string) []receiptRow {
 	}
 	return out
 }
+
+// MaxMsgTime: l'orario più recente tra i messaggi indicati (0 se non ci sono).
+func (s *Store) MaxMsgTime(chat string, ids []string) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var best int64
+	for _, id := range ids {
+		var ts int64
+		if s.db.QueryRow(`SELECT ts FROM messages WHERE chat=? AND id=?`, chat, id).Scan(&ts) == nil && ts > best {
+			best = ts
+		}
+	}
+	return best
+}
+
+// MarkReadIDs segna letti i messaggi indicati e ricalcola i non letti della chat.
+func (s *Store) MarkReadIDs(chat string, ids []string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var n int64
+	for _, id := range ids {
+		if res, err := s.db.Exec(`UPDATE messages SET unread=0 WHERE chat=? AND id=? AND unread=1`, chat, id); err == nil {
+			k, _ := res.RowsAffected()
+			n += k
+		}
+	}
+	if n > 0 {
+		var left int
+		s.db.QueryRow(`SELECT COUNT(*) FROM messages WHERE chat=? AND unread=1 AND from_me=0`, chat).Scan(&left)
+		s.db.Exec(`UPDATE chats SET unread=? WHERE jid=?`, left, chat)
+	}
+	return n > 0
+}

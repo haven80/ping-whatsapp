@@ -41,3 +41,26 @@ func TestReadMarkBeforeMessages(t *testing.T) {
 		t.Fatalf("non letti = %d dopo la seconda lettura, attesi 0", n)
 	}
 }
+
+// Conferma "letto da me" con l'ID del messaggio ma senza orario utile: vale l'orario del
+// messaggio, e anche i messaggi precedenti arrivati dopo risultano letti.
+func TestReadByIDs(t *testing.T) {
+	s, err := OpenStore(filepath.Join(t.TempDir(), "ping.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.db.Close() })
+	chat := "393331112222@s.whatsapp.net"
+	s.EnsureChat(chat, "Prova", false)
+	base := time.Unix(1_800_000_000, 0)
+	s.AddMessage(&Message{Chat: chat, ID: "b", Sender: chat, Time: base.Add(time.Minute), Text: "b", Kind: KText, Unread: true})
+	ts := max(s.MaxMsgTime(chat, []string{"b"}), 0)
+	s.MarkReadIDs(chat, []string{"b"})
+	s.MarkReadUpTo(chat, ts)
+	s.AddMessage(&Message{Chat: chat, ID: "a", Sender: chat, Time: base, Text: "a", Kind: KText, Unread: true}) // più vecchio, arriva dopo
+	for _, c := range s.Chats() {
+		if c.JID == chat && c.Unread != 0 {
+			t.Fatalf("non letti = %d, attesi 0", c.Unread)
+		}
+	}
+}

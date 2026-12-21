@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -50,10 +51,11 @@ type Presence struct {
 }
 
 type Backend struct {
-	dir       string
-	db        *Store
-	container *sqlstore.Container
-	cli       *whatsmeow.Client
+	catchingUp atomic.Bool // sta recuperando gli arretrati dopo essere stato spento
+	dir        string
+	db         *Store
+	container  *sqlstore.Container
+	cli        *whatsmeow.Client
 
 	mu       sync.RWMutex
 	state    ConnState
@@ -392,6 +394,16 @@ func (b *Backend) handle(evt any) {
 	case *events.Connected:
 		b.setState(StateReady)
 		go b.afterConnect()
+	case *events.OfflineSyncPreview:
+		// arretrati da recuperare: messaggi e conferme arrivano insieme, quindi niente suoni
+		// e notifiche finché non sono finiti (molti sono già stati letti sul telefono)
+		if e.Total > 0 {
+			b.catchingUp.Store(true)
+			time.AfterFunc(2*time.Minute, func() { b.catchingUp.Store(false) }) // per sicurezza
+		}
+	case *events.OfflineSyncCompleted:
+		b.catchingUp.Store(false)
+		b.reloadChats("")
 	case *events.Disconnected:
 		b.setState(StateOffline)
 	case *events.LoggedOut:
@@ -688,7 +700,7 @@ func (b *Backend) onMessage(e *events.Message, live bool) {
 		return // durante la sincronizzazione la lista si aggiorna alla fine
 	}
 	b.reloadChats(chatID)
-	if !info.IsFromMe && b.OnIncoming != nil {
+	if !info.IsFromMe && m.Unread && !b.catchingUp.Load() && b.OnIncoming != nil { // già letto altrove o arretrato: niente avviso
 		c, _ := b.ChatByJID(chatID)
 		b.OnIncoming(c, m)
 	}
@@ -807,6 +819,10 @@ func (b *Backend) onReceipt(e *events.Receipt) {
 		b.saveReceipts(chat, e, rcDelivered)
 	case types.ReceiptTypeRead, types.ReceiptTypePlayed:
 		if e.IsFromMe {
+			// letto da me su un altro dispositivo (telefono o altro PC). Con le conferme di
+			// lettura attive WhatsApp lo manda così, non come read-self: prima veniva ignorato
+			// e i messaggi letti sul telefono restavano da leggere qui
+			b.readElsewhere(chat, e)
 			return
 		}
 		b.db.SetStatus(chat, e.MessageIDs, StRead)
@@ -815,17 +831,9 @@ func (b *Backend) onReceipt(e *events.Receipt) {
 			kind = rcPlayed
 		}
 		b.saveReceipts(chat, e, kind)
-	case types.ReceiptTypeReadSelf:
-		// letto su un altro dispositivo (telefono o un altro PC): letti i messaggi fino a quel
-		// momento, anche quelli che arriveranno dopo (alla riaccensione l'ordine non è garantito)
-		ts := e.Timestamp.Unix()
-		changed := b.db.MarkReadUpTo(chat, ts)
-		if raw := e.Chat.ToNonAD().String(); raw != chat { // indirizzo anonimo (LID) non ancora risolto
-			changed = b.db.MarkReadUpTo(raw, ts) || changed
-		}
-		if changed {
-			b.reloadChats(chat)
-		}
+	case types.ReceiptTypeReadSelf, types.ReceiptTypePlayedSelf:
+		// letto su un altro dispositivo con le conferme di lettura disattivate
+		b.readElsewhere(chat, e)
 		return
 	default:
 		return
@@ -1232,4 +1240,32 @@ func (b *Backend) MessageInfo(chat, id string, isAudio bool) MsgInfo {
 		return strings.ToLower(info.Pending[i].Name) < strings.ToLower(info.Pending[j].Name)
 	})
 	return info
+}
+
+// readElsewhere: i messaggi indicati sono stati letti su un altro dispositivo. Sono letti anche
+// tutti quelli precedenti della chat, compresi quelli che arriveranno dopo (alla riaccensione
+// del PC messaggi e conferme arrivano insieme e non sempre in ordine).
+func (b *Backend) readElsewhere(chat string, e *events.Receipt) {
+	ids := make([]string, len(e.MessageIDs))
+	for i, id := range e.MessageIDs {
+		ids[i] = string(id)
+	}
+	raw := e.Chat.ToNonAD().String() // indirizzo anonimo (LID) non ancora risolto
+	ts := e.Timestamp.Unix()
+	if e.Timestamp.IsZero() || ts < 1_262_304_000 { // conferma senza orario: vale l'ora del messaggio letto
+		ts = 0
+	}
+	ts = max(ts, b.db.MaxMsgTime(chat, ids), b.db.MaxMsgTime(raw, ids))
+	if ts == 0 {
+		ts = time.Now().Unix()
+	}
+	changed := b.db.MarkReadIDs(chat, ids)
+	changed = b.db.MarkReadUpTo(chat, ts) || changed
+	if raw != chat {
+		changed = b.db.MarkReadIDs(raw, ids) || changed
+		changed = b.db.MarkReadUpTo(raw, ts) || changed
+	}
+	if changed {
+		b.reloadChats(chat)
+	}
 }
