@@ -124,9 +124,8 @@ type chatWin struct {
 }
 
 func newChatWin(u *UI, jid string) *chatWin {
-	cw := &chatWin{u: u, jid: jid, w: new(app.Window), th: newTheme(),
-		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{}, revealed: map[string]bool{},
-		hover: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}}
+	cw := &chatWin{u: u, jid: jid, w: new(app.Window), th: newTheme()}
+	cw.initState()
 	cw.list.Axis = layout.Vertical
 	cw.list.ScrollToEnd = true
 	cw.mention.dismissed = -1
@@ -1094,9 +1093,8 @@ func (cw *chatWin) onDrop(paths []string) {
 
 // newEmbeddedChat crea una chat da mostrare dentro la finestra principale (modalità finestra unica).
 func newEmbeddedChat(u *UI, host *mainWin, jid string) *chatWin {
-	cw := &chatWin{u: u, jid: jid, host: host, th: host.th,
-		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{},
-		hover: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}}
+	cw := &chatWin{u: u, jid: jid, host: host, th: host.th}
+	cw.initState()
 	cw.list.Axis = layout.Vertical
 	cw.list.ScrollToEnd = true
 	cw.mention.dismissed = -1
@@ -1172,4 +1170,16 @@ func (cw *chatWin) listElem(gtx C, i int, typing bool, pres Presence) D {
 		})
 	}
 	return cw.bubbleRow(gtx, r)
+}
+
+// initState prepara gli elenchi della chat. Lo usano sia le finestre separate sia la chat
+// dentro la finestra unica: un solo posto, così non se ne dimentica nessuno.
+func (cw *chatWin) initState() {
+	cw.media = map[string]*widget.Clickable{}
+	cw.actions = map[string]func(){}
+	cw.sel = map[string]*widget.Selectable{}
+	cw.trAsk = map[string]bool{}
+	cw.revealed = map[string]bool{}
+	cw.hover = map[string]*widget.Clickable{}
+	cw.rowTags = map[string]*rowTagT{}
 }
