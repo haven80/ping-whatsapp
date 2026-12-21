@@ -69,7 +69,9 @@ type chatWin struct {
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
-	revealed   map[string]bool    // messaggi con gli spoiler svelati
+	revealed   map[string]bool // messaggi con gli spoiler svelati
+	rowOps     map[int]*op.Ops // fogli separati per disegnare i messaggi al riparo dagli errori
+	ghostOps   map[int]*op.Ops
 	mm         *msgMenuState      // menu del messaggio aperto
 	curElem    int                // elemento dell\'elenco che si sta disegnando
 	info       *msgInfoState      // Info messaggio aperto
@@ -792,7 +794,7 @@ func (cw *chatWin) messages(gtx C) D {
 	d := ls.Layout(gtx, len(cw.rows)+1+top, func(gtx C, i int) D {
 		cw.elemCs = gtx.Constraints
 		cw.curElem = i
-		d := cw.listElem(gtx, i-top, typing, pres)
+		d := cw.guardedElem(gtx, i-top, typing, pres)
 		cw.elemH[i] = d.Size.Y
 		return d
 	})

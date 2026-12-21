@@ -97,7 +97,7 @@ func (cw *chatWin) glassBg(gtx C, size image.Point, photo bool) {
 			st := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
 			g := gtx
 			g.Constraints = cw.elemCs
-			cw.listElem(g, i-1, typing, pres)
+			cw.guardedElem(g, i-1, typing, pres)
 			st.Pop()
 		}
 		y += h

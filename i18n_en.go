@@ -365,4 +365,5 @@ var english = map[string]string{
 	"Quello che Ping tiene sul tuo PC, nella cartella dei dati.":                                                           "What Ping keeps on your PC, in its data folder.",
 	"Gli allegati si riscaricano da WhatsApp quando li riapri; quelli molto vecchi potrebbero non essere più disponibili.": "Attachments are downloaded again from WhatsApp when you reopen them; very old ones may no longer be available.",
 	"Allegati: foto, video, vocali, file":                                                                                  "Attachments: photos, videos, voice, files",
+	"Questo messaggio non si può mostrare (dettagli nel registro degli errori)":                                            "This message can't be shown (details in the error log)",
 }
