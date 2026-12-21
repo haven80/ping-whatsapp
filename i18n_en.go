@@ -353,4 +353,5 @@ var english = map[string]string{
 	"In attesa":      "Waiting",
 	"Ancora nessuno": "Nobody yet",
 	"Chi ha disattivato le conferme di lettura compare solo tra i consegnati. Ping conosce le conferme arrivate da quando è collegato.": "People who turned off read receipts only show up as delivered. Ping knows the receipts that arrived since it was linked.",
+	"Spoiler": "Spoiler",
 }

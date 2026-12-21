@@ -120,6 +120,7 @@ func newShaper() (*text.Shaper, int) {
 		faces = append(faces, em...)
 	}
 	faces = append(faces, platformFaces()...)
+	faces = append(faces, spoilerFaces()...)
 	var opts []text.ShaperOption
 	if len(faces) > 0 {
 		opts = append(opts, text.WithCollection(faces))

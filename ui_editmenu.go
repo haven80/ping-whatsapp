@@ -24,6 +24,24 @@ type editMenu struct {
 	cut, cpy, paste, all widget.Clickable
 	area, outside        int  // solo per avere indirizzi da usare come destinatari degli eventi
 	below                bool // apre il menu sotto il punto cliccato (campi in cima alla finestra)
+	withSpoiler          bool // aggiunge la voce Spoiler (campo dei messaggi)
+	spoiler              widget.Clickable
+}
+
+// wrapSpoiler mette il testo selezionato tra ||…|| (spoiler, come su WhatsApp).
+// Senza selezione inserisce ||…|| e lascia il cursore in mezzo, pronto per scrivere.
+func wrapSpoiler(ed *widget.Editor) {
+	sel := ed.SelectedText()
+	if strings.TrimSpace(sel) != "" {
+		start, end := ed.Selection()
+		ed.Insert("||" + sel + "||")
+		s := min(start, end) + 2
+		ed.SetCaret(s+len([]rune(sel)), s) // il testo resta selezionato, ora dentro i segni
+		return
+	}
+	ed.Insert("||||")
+	c, _ := ed.Selection()
+	ed.SetCaret(c-2, c-2)
 }
 
 // layoutEditMenu disegna il campo w e, sopra, il menu quando è aperto. onPaste, se c'è,
@@ -73,6 +91,11 @@ func layoutEditMenu(gtx C, th *material.Theme, p Pal, m *editMenu, ed *widget.Ed
 		} else {
 			gtx.Execute(clipboard.ReadCmd{Tag: ed})
 		}
+		gtx.Execute(key.FocusCmd{Tag: ed})
+	}
+	if m.spoiler.Clicked(gtx) {
+		wrapSpoiler(ed)
+		m.shown = false
 		gtx.Execute(key.FocusCmd{Tag: ed})
 	}
 	if m.all.Clicked(gtx) {
@@ -139,6 +162,19 @@ func layoutEditMenu(gtx C, th *material.Theme, p Pal, m *editMenu, ed *widget.Ed
 				return D{Size: image.Pt(gtx.Constraints.Min.X, dp(gtx, 9))}
 			}),
 			item(&m.all, icSelectAll, T("Seleziona tutto"), "Ctrl+A", ed.Len() > 0),
+			layout.Rigid(func(gtx C) D {
+				if !m.withSpoiler {
+					return D{}
+				}
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx C) D {
+						r := image.Rect(dp(gtx, 8), dp(gtx, 4), gtx.Constraints.Min.X-dp(gtx, 8), dp(gtx, 5))
+						fillRect(gtx, p.Divider, r)
+						return D{Size: image.Pt(gtx.Constraints.Min.X, dp(gtx, 9))}
+					}),
+					item(&m.spoiler, "\uED1A", T("Spoiler"), "Ctrl+Shift+S", true),
+				)
+			}),
 		)
 	})
 	menu := mc.Stop()

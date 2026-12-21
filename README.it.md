@@ -64,6 +64,7 @@ Preferisci tutto insieme? In **Opzioni › Finestre** scegli **Unica**: lista e 
 - **Modifica** ed **elimina** (per tutti o solo per te)
 - **Inoltra** fino a 5 chat in un colpo
 - **Sondaggi:** creali dalla graffetta, vota con un clic, guarda chi ha votato cosa
+- **Spoiler:** il testo tra `||…||` resta nascosto sotto una barra grigia finché non lo clicchi (la stessa sintassi che sta introducendo WhatsApp). Seleziona il testo e scegli *Spoiler* dal tasto destro, oppure premi Ctrl+Shift+S
 - **Copia** il testo di un messaggio
 - **Info messaggio** sui tuoi messaggi: chi l'ha letto, chi ha ascoltato il vocale, chi l'ha solo ricevuto e, nei gruppi, chi ancora no
 - Spunte di consegna e lettura, "sta scrivendo…" con i puntini animati nella chat, online e ultimo accesso
@@ -154,7 +155,8 @@ Facoltativi, di solito già presenti:
 |---|---|---|
 | Campo di testo | `Invio` / `Maiusc+Invio` | Invia / va a capo |
 | Campo di testo | `Ctrl+V` | Incolla testo, immagini o file copiati |
-| Campo di testo | Tasto destro | Taglia · Copia · Incolla · Seleziona tutto |
+| Campo di testo | Tasto destro | Taglia · Copia · Incolla · Seleziona tutto · Spoiler |
+| Campo di testo | `Ctrl+Shift+S` | Trasforma il testo selezionato in spoiler |
 | Campo di testo | `@` (nei gruppi) | Elenco dei partecipanti · `↑` `↓` per scegliere, `Invio` o `Tab` per inserire |
 | Campo di testo | `Esc` | Chiude pannelli e menu, annulla risposta o modifica |
 | Messaggio | Passaggio del mouse › **⋯** | Menu con reazioni rapide, Rispondi, Inoltra, Copia, Salva con nome…, Modifica, Info messaggio, Elimina |

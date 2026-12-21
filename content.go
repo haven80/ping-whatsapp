@@ -283,6 +283,7 @@ func humanSize(n uint64) string {
 
 // previewOf: testo breve per la lista chat e le notifiche.
 func previewOf(kind, text, fileName string) string {
+	text = hideSpoilers(text) // nelle anteprime e nelle notifiche lo spoiler resta nascosto
 	switch kind {
 	case KImage:
 		return "📷 " + pick(text, T("Foto"))

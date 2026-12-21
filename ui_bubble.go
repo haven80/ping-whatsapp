@@ -2,13 +2,13 @@ package main
 
 import (
 	"gioui.org/f32"
-	"gioui.org/x/richtext"
 	"image"
 	"image/color"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+	"wamsn/internal/richtext"
 
 	"gioui.org/font"
 	"gioui.org/io/event"
@@ -479,7 +479,7 @@ func (cw *chatWin) bubble(gtx C, m *Message, first bool) D {
 		if m.Kind == KText && emojiOnly(text) {
 			size = 32
 		}
-		if spans := linkSpans(text); spans != nil {
+		if spans := messageSpans(text); spans != nil {
 			add(func(gtx C) D { return cw.richText(gtx, m.ID, spans, size) })
 		} else {
 			add(func(gtx C) D {
@@ -1614,8 +1614,32 @@ func (cw *chatWin) senderAvatar(gtx C, m *Message, size float32) D {
 	return avatar(gtx, th, p, be, jid, name, size, false, false, p.Bg)
 }
 
-// textSpan: un pezzo di testo; se url non è vuoto è un link cliccabile.
-type textSpan struct{ text, url string }
+// textSpan: un pezzo di testo; se url non è vuoto è un link cliccabile; spoiler: va coperto.
+type textSpan struct {
+	text, url string
+	spoiler   bool
+}
+
+// messageSpans: link e spoiler del testo di un messaggio. nil se è testo semplice.
+func messageSpans(s string) []textSpan {
+	parts := splitSpoilers(s)
+	if parts == nil {
+		return linkSpans(s)
+	}
+	var out []textSpan
+	for _, p := range parts {
+		if p.hidden {
+			out = append(out, textSpan{text: p.text, spoiler: true})
+			continue
+		}
+		if ls := linkSpans(p.text); ls != nil {
+			out = append(out, ls...)
+		} else {
+			out = append(out, textSpan{text: p.text})
+		}
+	}
+	return out
+}
 
 // linkSpans divide il testo in pezzi normali e link. nil se non contiene link.
 func linkSpans(s string) []textSpan {
@@ -1674,13 +1698,27 @@ func (cw *chatWin) richText(gtx C, id string, spans []textSpan, size float32) D 
 			if u, _ := span.Get("url").(string); u != "" {
 				go openPath(u)
 			}
+			if sp, _ := span.Get("spoiler").(bool); sp {
+				cw.revealed[id] = true // si svelano tutti gli spoiler del messaggio
+			}
 		}
 	}
 	p := cw.pal
+	shown := cw.revealed[id]
 	styles := make([]richtext.SpanStyle, 0, len(spans))
 	for _, s := range spans {
 		ss := richtext.SpanStyle{Font: font.Font{Typeface: cw.th.Face}, Size: unit.Sp(size), Color: p.Text, Content: s.text}
-		if s.url != "" {
+		switch {
+		case s.spoiler && !shown:
+			// barra al posto del testo: un grigio che si vede su ogni bolla e tema
+			ss.Font.Typeface = spoilerFace
+			ss.Content = spoilerBar(s.text)
+			ss.Color = withAlpha(p.Text, 0x55)
+			ss.Interactive = true
+			ss.Set("spoiler", true)
+		case s.spoiler:
+			ss.Color = mixColor(p.Text, p.Accent, 0.35) // svelato: un filo di colore lo distingue
+		case s.url != "":
 			ss.Color, ss.Interactive = linkColor(p), true
 			ss.Set("url", s.url)
 		}

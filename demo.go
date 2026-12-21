@@ -198,6 +198,7 @@ func fillDemo(b *Backend, u *UI) {
 		{Kind: KDoc, FileName: "Biglietti_treno.pdf", Time: ago(5 * time.Minute), Extra: MsgExtra{Size: 245_000, Pages: 2, Forwarded: true}},
 		{Kind: KVideo, MediaPath: gifP, Thumb: gifThumb, Time: ago(4 * time.Minute), Extra: MsgExtra{GIF: true, W: 240, H: 160}},
 		{Kind: KSticker, MediaPath: animSticker, Time: ago(3 * time.Minute), Extra: MsgExtra{Animated: true}},
+		{Text: "Hai visto l'ultima puntata? ||Alla fine il colpevole era il fratello del commissario|| 🤯", Time: ago(2 * time.Minute)},
 	}})
 	for _, c := range data {
 		b.db.EnsureChat(c.jid, c.name, c.group)

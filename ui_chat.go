@@ -1,7 +1,6 @@
 package main
 
 import (
-	"gioui.org/x/richtext"
 	"image"
 	"image/color"
 	"image/png"
@@ -12,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"wamsn/internal/richtext"
 
 	"gioui.org/app"
 	"gioui.org/font"
@@ -69,6 +69,7 @@ type chatWin struct {
 	trAsk       map[string]bool // vocali su cui si è chiesto di trascrivere senza modello
 
 	// testata in vetro: l'elenco scorre sotto e la testata lo mostra sfocato
+	revealed   map[string]bool    // messaggi con gli spoiler svelati
 	mm         *msgMenuState      // menu del messaggio aperto
 	curElem    int                // elemento dell\'elenco che si sta disegnando
 	info       *msgInfoState      // Info messaggio aperto
@@ -122,7 +123,7 @@ type chatWin struct {
 
 func newChatWin(u *UI, jid string) *chatWin {
 	cw := &chatWin{u: u, jid: jid, w: new(app.Window), th: newTheme(),
-		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{},
+		media: map[string]*widget.Clickable{}, actions: map[string]func(){}, sel: map[string]*widget.Selectable{}, trAsk: map[string]bool{}, revealed: map[string]bool{},
 		hover: map[string]*widget.Clickable{}, rowTags: map[string]*rowTagT{}}
 	cw.list.Axis = layout.Vertical
 	cw.list.ScrollToEnd = true
@@ -275,6 +276,17 @@ func (cw *chatWin) layout(gtx C) D {
 			cw.paste()
 		}
 	}
+	// Ctrl+Shift+S: spoiler sul testo selezionato
+	for {
+		ev, ok := gtx.Event(key.Filter{Focus: &cw.editor, Name: "S", Required: key.ModShortcut | key.ModShift})
+		if !ok {
+			break
+		}
+		if ke, ok := ev.(key.Event); ok && ke.State == key.Press {
+			wrapSpoiler(&cw.editor)
+		}
+	}
+	cw.editMenu.withSpoiler = true
 	if cw.gioPaste {
 		cw.gioPaste = false
 		gtx.Execute(clipboard.ReadCmd{Tag: &cw.editor})

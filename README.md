@@ -66,6 +66,7 @@ The interface is in **English and Italian**: Ping follows your system language, 
 - **Edit** and **delete** (for everyone or just for you)
 - **Forward** to up to 5 chats at once
 - **Polls:** create them from the paperclip, vote with one click, see who voted for what
+- **Spoilers:** text between `||…||` stays hidden under a grey bar until you click it (the same syntax WhatsApp is introducing). Select text and choose *Spoiler* from the right-click menu, or press Ctrl+Shift+S
 - **Copy** a message's text
 - **Message info** on your messages: who read it, who played a voice message, who only received it and, in groups, who hasn't yet
 - Delivery and read ticks, "typing…" with animated dots in the chat, online and last seen
@@ -158,7 +159,8 @@ Optional, usually already there:
 |---|---|---|
 | Text field | `Enter` / `Shift+Enter` | Send / new line |
 | Text field | `Ctrl+V` | Paste copied text, images or files |
-| Text field | Right-click | Cut · Copy · Paste · Select all |
+| Text field | Right-click | Cut · Copy · Paste · Select all · Spoiler |
+| Text field | `Ctrl+Shift+S` | Turn the selected text into a spoiler |
 | Text field | `@` (in groups) | List of participants · `↑` `↓` to choose, `Enter` or `Tab` to insert |
 | Text field | `Esc` | Close panels and menus, cancel a reply or an edit |
 | Message | Hover › **⋯** | Menu with quick reactions, Reply, Forward, Copy, Save as…, Edit, Message info, Delete |
