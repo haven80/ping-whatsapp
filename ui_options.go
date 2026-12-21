@@ -51,6 +51,10 @@ type optionsState struct {
 	unreadTop  widget.Clickable
 	noSearch   widget.Clickable
 	noGlass    widget.Clickable
+	stOpen     widget.Clickable
+	stClear    widget.Clickable
+	stArmed    time.Time // primo clic su Svuota: si conferma col secondo
+	stAsked    time.Time // ultimo calcolo dello spazio chiesto
 	titleBar   [5]widget.Clickable
 	trModel    [3]widget.Clickable
 	trLang     [3]widget.Clickable
@@ -592,6 +596,8 @@ func (m *mainWin) optionsView(gtx C) D {
 				)
 			})
 		}),
+		section(T("ARCHIVIO")),
+		layout.Rigid(func(gtx C) D { return m.storageOptions(gtx) }),
 		section(T("ACCOUNT")),
 		layout.Rigid(func(gtx C) D {
 			return layout.Inset{Left: 18, Right: 18, Top: 2}.Layout(gtx, func(gtx C) D {
@@ -1061,4 +1067,108 @@ func (u *UI) titleLook() TitleLook {
 		t.Text = uint32(tx.R)<<16 | uint32(tx.G)<<8 | uint32(tx.B)
 	}
 	return t
+}
+
+// storageOptions: spazio occupato, cartella degli allegati e pulizia.
+func (m *mainWin) storageOptions(gtx C) D {
+	th, p, o, be := m.th, m.pal, &m.opt, m.u.be
+	if o.stOpen.Clicked(gtx) {
+		go openPath(be.MediaDir())
+	}
+	armed := time.Since(o.stArmed) < 5*time.Second
+	if o.stClear.Clicked(gtx) {
+		if armed {
+			o.stArmed = time.Time{}
+			be.ClearMedia(func() { m.w.Invalidate() })
+		} else {
+			o.stArmed = time.Now()
+			armed = true
+		}
+	}
+	if armed {
+		gtx.Execute(op.InvalidateCmd{At: o.stArmed.Add(5 * time.Second)})
+	}
+	refresh := time.Since(o.stAsked) > 20*time.Second
+	if refresh {
+		o.stAsked = time.Now()
+	}
+	info, busy := be.Storage(refresh, func() { m.w.Invalidate() })
+	size := func(n int64) string {
+		if !info.Ready {
+			return "…"
+		}
+		if s := humanSize(uint64(n)); s != "" {
+			return s
+		}
+		return "0 MB"
+	}
+	pad := layout.Inset{Left: 18, Right: 18}
+	row := func(label string, n int64) layout.FlexChild {
+		return layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Top: 3, Bottom: 3}.Layout(gtx, func(gtx C) D {
+				gtx.Constraints.Min.X = gtx.Constraints.Max.X
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Flexed(1, one(lbl(th, 12.5, p.Text, label)).Layout),
+					layout.Rigid(layout.Spacer{Width: 10}.Layout),
+					layout.Rigid(lbl(th, 12.5, p.Muted, size(n)).Layout),
+				)
+			})
+		})
+	}
+	btn := func(cl *widget.Clickable, glyph, label string, bg, fg color.NRGBA) layout.FlexChild {
+		return layout.Flexed(1, func(gtx C) D {
+			return cl.Layout(gtx, func(gtx C) D {
+				pointer.CursorPointer.Add(gtx.Ops)
+				if cl.Hovered() {
+					bg = mixColor(bg, p.Text, 0.06)
+				}
+				gtx.Constraints.Min.X = gtx.Constraints.Max.X
+				return rounded(gtx, bg, 10, 10, 8, func(gtx C) D {
+					return layout.Center.Layout(gtx, func(gtx C) D {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(icon(th, 11, fg, glyph).Layout),
+							layout.Rigid(layout.Spacer{Width: 6}.Layout),
+							layout.Rigid(one(bold(lbl(th, 12, fg, label))).Layout),
+						)
+					})
+				})
+			})
+		})
+	}
+	clearLabel, clearBg, clearFg := T("Svuota allegati"), p.Field, p.Danger
+	if armed {
+		clearLabel, clearBg, clearFg = T("Conferma")+" · "+size(info.Media), p.Danger, rgb(0xFFFFFF)
+	}
+	if busy && info.Ready {
+		clearLabel = T("Calcolo…")
+	}
+	children := []layout.FlexChild{
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Bottom: 6}.Layout(gtx,
+				lbl(th, 11.5, p.Faint, T("Quello che Ping tiene sul tuo PC, nella cartella dei dati.")).Layout)
+		}),
+		row(T("Allegati: foto, video, vocali, file"), info.Media),
+		row(T("Foto profilo"), info.Avatars),
+		row(T("Messaggi"), info.Messages),
+	}
+	if info.Whisper > 0 {
+		children = append(children, row(T("Trascrizione dei vocali"), info.Whisper))
+	}
+	children = append(children,
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
+		layout.Rigid(func(gtx C) D {
+			return pad.Layout(gtx, func(gtx C) D {
+				return layout.Flex{}.Layout(gtx,
+					btn(&o.stOpen, "\uE838", T("Apri la cartella"), p.Field, p.Text),
+					layout.Rigid(layout.Spacer{Width: 8}.Layout),
+					btn(&o.stClear, "\uE74D", clearLabel, clearBg, clearFg),
+				)
+			})
+		}),
+		layout.Rigid(func(gtx C) D {
+			return layout.Inset{Left: 18, Right: 18, Top: 6}.Layout(gtx,
+				lbl(th, 11, p.Faint, T("Gli allegati si riscaricano da WhatsApp quando li riapri; quelli molto vecchi potrebbero non essere più disponibili.")).Layout)
+		}),
+	)
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }

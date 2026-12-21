@@ -191,6 +191,7 @@ From the gear at the top of the main window:
 - **Unread chats on top** and **show deleted messages**
 - **Sounds, notifications** and new-version notices
 - **KLIPY key** to search GIFs and stickers online
+- **Storage:** how much space attachments, profile photos and messages take, a button to open the attachments folder and one to clear it (attachments are downloaded again when you reopen them)
 - **Log out this PC**
 
 ### Voice message transcription

@@ -187,6 +187,7 @@ Dall'ingranaggio in alto nella finestra principale:
 - **Chat non lette in alto** e **messaggi eliminati visibili**
 - **Suoni, notifiche** e avviso delle nuove versioni
 - **Chiave KLIPY** per cercare GIF e sticker online
+- **Archivio:** quanto spazio occupano allegati, foto profilo e messaggi, un pulsante per aprire la cartella degli allegati e uno per svuotarla (gli allegati si riscaricano quando li riapri)
 - **Disconnetti questo PC**
 
 ### Trascrizione dei vocali
