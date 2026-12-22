@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"sync"
@@ -73,9 +74,9 @@ func decodeOggOpus(data []byte) (*audioClip, error) {
 		if err != nil {
 			break
 		}
-		n, err := dec.DecodeInt16(pkt, buf)
+		n, err := safeDecode(dec, pkt, buf)
 		if err != nil || n <= 0 {
-			continue
+			continue // pacchetto rovinato: si salta, il resto si ascolta (e si trascrive) lo stesso
 		}
 		s := buf[:n*ch]
 		if skip > 0 {
@@ -394,4 +395,15 @@ func startTicker(invalidate func()) {
 			}
 		}
 	}()
+}
+
+// safeDecode decodifica un pacchetto Opus; se il decodificatore va in errore su un pacchetto
+// strano, quel pacchetto si salta invece di far fallire tutto il vocale.
+func safeDecode(dec *gopus.Decoder, pkt []byte, buf []int16) (n int, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			n, err = 0, fmt.Errorf("pacchetto opus non valido: %v", r)
+		}
+	}()
+	return dec.DecodeInt16(pkt, buf)
 }

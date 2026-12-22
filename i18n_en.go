@@ -366,4 +366,6 @@ var english = map[string]string{
 	"Gli allegati si riscaricano da WhatsApp quando li riapri; quelli molto vecchi potrebbero non essere più disponibili.": "Attachments are downloaded again from WhatsApp when you reopen them; very old ones may no longer be available.",
 	"Allegati: foto, video, vocali, file":                                                                                  "Attachments: photos, videos, voice, files",
 	"Questo messaggio non si può mostrare (dettagli nel registro degli errori)":                                            "This message can't be shown (details in the error log)",
+	"trascrizione troppo lunga, riprova":                                                                                   "transcription took too long, try again",
+	"il vocale non si riesce a scaricare, riprova":                                                                         "the voice message can't be downloaded, try again",
 }

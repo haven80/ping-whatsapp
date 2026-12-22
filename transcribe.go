@@ -85,13 +85,14 @@ var trs = struct {
 	checkedDir bool
 
 	// trascrizioni
-	state map[string]int    // chat/id -> stato
-	errs  map[string]string // chat/id -> errore
-	text  map[string]string // cache dei testi già letti dall'archivio
-	miss  map[string]bool   // vocali già cercati nell'archivio senza trovare il testo
-	queue []trJob
-	busy  bool
-}{state: map[string]int{}, errs: map[string]string{}, text: map[string]string{}, miss: map[string]bool{}, installed: map[string]bool{}}
+	state   map[string]int    // chat/id -> stato
+	errs    map[string]string // chat/id -> errore
+	text    map[string]string // cache dei testi già letti dall'archivio
+	miss    map[string]bool   // vocali già cercati nell'archivio senza trovare il testo
+	queue   []trJob
+	busy    bool
+	started map[string]time.Time // inizio della trascrizione in corso
+}{state: map[string]int{}, errs: map[string]string{}, text: map[string]string{}, miss: map[string]bool{}, installed: map[string]bool{}, started: map[string]time.Time{}}
 
 // initTranscribe va chiamata all'avvio, con la cartella dei dati.
 func initTranscribe(dir string, store *Store, invalidate func()) {
@@ -375,10 +376,21 @@ func QueueTranscript(chat, id string, file func() (string, error)) {
 }
 
 func trWorker() {
+	defer func() { // qualunque cosa succeda, la coda non resta "occupata" per sempre
+		trs.Lock()
+		trs.busy = false
+		again := len(trs.queue) > 0
+		if again {
+			trs.busy = true
+		}
+		trs.Unlock()
+		if again {
+			safeGo("trascrizione", trWorker)
+		}
+	}()
 	for {
 		trs.Lock()
 		if len(trs.queue) == 0 {
-			trs.busy = false
 			trs.Unlock()
 			return
 		}
@@ -386,11 +398,13 @@ func trWorker() {
 		trs.queue = trs.queue[1:]
 		k := trKey(j.chat, j.id)
 		trs.state[k] = trRunning
+		trs.started[k] = time.Now()
 		trs.Unlock()
 		trInvalidate()
 
-		text, model, err := transcribeOne(j)
+		text, model, err := runJob(j)
 		trs.Lock()
+		delete(trs.started, k)
 		if err != nil {
 			trs.state[k], trs.errs[k] = trFailed, err.Error()
 		} else {
@@ -404,6 +418,48 @@ func trWorker() {
 		trInvalidate()
 	}
 }
+
+// runJob trascrive un vocale al riparo: un errore imprevisto diventa "non riuscita" e, se
+// qualcosa si blocca, dopo il tempo massimo la coda passa avanti comunque.
+func runJob(j trJob) (text, model string, err error) {
+	type res struct {
+		text, model string
+		err         error
+	}
+	ch := make(chan res, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logHandled("trascrizione", r)
+				ch <- res{err: errors.New("trascrizione non riuscita")}
+			}
+		}()
+		t, m, e := transcribeOne(j)
+		ch <- res{t, m, e}
+	}()
+	select {
+	case r := <-ch:
+		return r.text, r.model, r.err
+	case <-time.After(trJobLimit + 30*time.Second):
+		logHandled("trascrizione", fmt.Errorf("vocale %s bloccato oltre il tempo massimo", j.id))
+		return "", "", errors.New("trascrizione troppo lunga, riprova")
+	}
+}
+
+// TranscribeElapsed: da quanto si sta trascrivendo il vocale (0 se non è in corso).
+func TranscribeElapsed(chat, id string) time.Duration {
+	trs.Lock()
+	defer trs.Unlock()
+	if t, ok := trs.started[trKey(chat, id)]; ok {
+		return time.Since(t)
+	}
+	return 0
+}
+
+const (
+	trFileLimit = 2 * time.Minute // per avere il file audio (anche riscaricandolo)
+	trJobLimit  = 5 * time.Minute // per l'intera trascrizione
+)
 
 // trSettings: modello e lingua scelti (li imposta l'interfaccia).
 var trSettings = struct {
@@ -428,9 +484,30 @@ func transcribeOne(j trJob) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	src, err := j.file()
-	if err != nil {
-		return "", "", err
+	type fileRes struct {
+		path string
+		err  error
+	}
+	fch := make(chan fileRes, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logHandled("trascrizione: file audio", r)
+				fch <- fileRes{err: errors.New("contenuto non disponibile")}
+			}
+		}()
+		p, e := j.file()
+		fch <- fileRes{p, e}
+	}()
+	var src string
+	select {
+	case r := <-fch:
+		if r.err != nil {
+			return "", "", r.err
+		}
+		src = r.path
+	case <-time.After(trFileLimit):
+		return "", "", errors.New("il vocale non si riesce a scaricare, riprova")
 	}
 	clip, err := decodeAudioFile(src)
 	if err != nil {
@@ -445,24 +522,31 @@ func transcribeOne(j trJob) (string, string, error) {
 		lang = "auto"
 	}
 	threads := min(8, max(1, runtime.NumCPU()-1))
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), trJobLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, engine, "-m", modelPath(m), "-f", wav, "-l", lang,
 		"-t", fmt.Sprint(threads), "-nt", "-np")
 	lowPriority(cmd)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
+	t0 := time.Now()
 	err = cmd.Start()
 	if err == nil {
 		afterStart(cmd)
 		err = cmd.Wait()
 	}
 	if err != nil {
-		msg := strings.TrimSpace(errb.String())
-		if i := strings.LastIndexByte(msg, '\n'); i >= 0 {
-			msg = msg[i+1:]
+		// Su Windows un motore fermato per tempo scaduto esce con "exit status 1" e nessun
+		// messaggio: lo si dice chiaro, così nel registro si capisce cosa è successo.
+		why := fmt.Sprintf("%v dopo %s, modello %s, %d thread, audio %.0f s", err,
+			time.Since(t0).Round(time.Second), m.ID, threads, clip.duration().Seconds())
+		if ctx.Err() != nil {
+			why = "motore fermato per tempo scaduto: " + why
 		}
-		logHandled("trascrizione", fmt.Errorf("%v: %s", err, msg))
+		logHandled("trascrizione", fmt.Errorf("%s: %s", why, lastLines(errb.String(), 3)))
+		if ctx.Err() != nil {
+			return "", "", errors.New("trascrizione troppo lunga, riprova")
+		}
 		return "", "", errors.New("trascrizione non riuscita")
 	}
 	text := cleanTranscript(out.String())
@@ -511,4 +595,21 @@ func wav16kMono(pcm []byte) []byte {
 	copy(out[36:], "data")
 	binary.LittleEndian.PutUint32(out[40:], uint32(n*2))
 	return out
+}
+
+// lastLines: le ultime n righe non vuote (per il registro degli errori).
+func lastLines(s string, n int) string {
+	var keep []string
+	for _, l := range strings.Split(s, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			keep = append(keep, l)
+		}
+	}
+	if len(keep) > n {
+		keep = keep[len(keep)-n:]
+	}
+	if len(keep) == 0 {
+		return "(nessun messaggio dal motore)"
+	}
+	return strings.Join(keep, " | ")
 }

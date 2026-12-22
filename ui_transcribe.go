@@ -40,6 +40,9 @@ func (cw *chatWin) transcriptRow(gtx C, m *Message) D {
 		return cw.transcriptText(gtx, text)
 	case trQueued, trRunning:
 		label := T("Trascrizione…")
+		if el := TranscribeElapsed(chat, id); el >= 2*time.Second {
+			label += " " + fmt.Sprint(int(el.Seconds())) + " s" // si vede che sta lavorando
+		}
 		if state == trQueued {
 			label = T("In coda per la trascrizione…")
 		}

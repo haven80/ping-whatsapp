@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -76,4 +77,22 @@ func TestTranscribeReal(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Fatal("tempo scaduto")
+}
+
+// Un vocale che va in errore (anche con un panic) non deve bloccare la coda.
+func TestQueueNeverStuck(t *testing.T) {
+	trs.dir = t.TempDir()
+	QueueTranscript("c", "boom", func() (string, error) { panic("file rotto") })
+	QueueTranscript("c", "dopo", func() (string, error) { return "", errors.New("manca") })
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		trs.Lock()
+		busy, a, b := trs.busy, trs.state[trKey("c", "boom")], trs.state[trKey("c", "dopo")]
+		trs.Unlock()
+		if !busy && a == trFailed && b == trFailed {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("la coda è rimasta bloccata")
 }
