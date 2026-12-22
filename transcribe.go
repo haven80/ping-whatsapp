@@ -525,7 +525,8 @@ func transcribeOne(j trJob) (string, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), trJobLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, engine, "-m", modelPath(m), "-f", wav, "-l", lang,
-		"-t", fmt.Sprint(threads), "-nt", "-np")
+		"-t", fmt.Sprint(threads), "-nt", "-np",
+		"-nf") // niente ripetizioni a temperatura più alta: su audio rumoroso moltiplicavano il tempo
 	lowPriority(cmd)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
